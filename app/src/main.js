@@ -1,4 +1,5 @@
 import MarkdownConverter from "./markdown-converter.js";
+import showcaseMarkdown from "./showcase.md?raw";
 
 const converter = new MarkdownConverter([], []);
 const input = document.getElementById("markdown-input");
@@ -34,6 +35,8 @@ window.copyCodeBlock = async function (button) {
 
 input.addEventListener("input", updatePreview);
 
+// Pre-fill the editor with the showcase document
+input.value = showcaseMarkdown;
 updatePreview();
 
 const savedTheme = localStorage.getItem("theme");
