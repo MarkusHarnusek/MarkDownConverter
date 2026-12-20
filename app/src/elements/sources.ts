@@ -13,33 +13,22 @@ export function matchSource(line: string): Source | null {
 }
 
 /**
- * One collapsible block for a run of consecutive sources. Its header calls the host's global
- * `toggleSources(id)`.
+ * One collapsible block for a run of consecutive sources: a native `<details>`, so it opens
+ * with the keyboard and needs no script. Each link opens in a new tab.
  */
 export function renderSources(sources: readonly Source[]): string {
 	const count = sources.length;
 	const displayCount = count > 9 ? "9+" : count.toString();
-	const id = createSourcesId();
 
-	let html = `<div class="markdown-sources" id="${id}">`;
-	html += `<div class="markdown-sources-header" onclick="toggleSources('${id}')">`;
-	html += `<span class="markdown-sources-count">${displayCount}</span>`;
-	html += `<span class="markdown-sources-label">Sources</span>`;
-	html += `</div>`;
-	html += `<div class="markdown-sources-list">`;
+	const items = sources.map(
+		({ text, link }) =>
+			`<li class="markdown-sources-item"><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" class="markdown-link">${escapeHtml(text)}</a></li>`,
+	);
 
-	sources.forEach((source, i) => {
-		html += `<a href="${source.link}" target="_blank" class="markdown-sources-item">`;
-		html += `<span class="markdown-sources-item-number">${i + 1}.</span>`;
-		html += `<span class="markdown-sources-item-text">${escapeHtml(source.text)}</span>`;
-		html += `</a>`;
-	});
-
-	html += `</div>`;
-	html += `</div>`;
-	return html;
-}
-
-function createSourcesId(): string {
-	return `sources-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+	return (
+		`<details class="markdown-sources">` +
+		`<summary class="markdown-sources-summary">Sources <span class="markdown-sources-count">${displayCount}</span></summary>` +
+		`<ol class="markdown-sources-list">${items.join("")}</ol>` +
+		`</details>`
+	);
 }

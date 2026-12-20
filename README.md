@@ -5,7 +5,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 
 ## Custom Features
 
-- **Image Scaling**: Customize image sizes effortlessly using the enhanced syntax: `![Alt](url)(<scale-factor>)`. This feature extends the standard Markdown image syntax to include scaling capabilities.
+- **Image Scaling**: Set an image's size in pixels with `![Alt](url)(<width>)` or `![Alt](url)(<width>x<height>)`. This extends the standard Markdown image syntax.
 
 - **Message Blocks**: Highlight and categorize important information with structured message blocks, consisting of headers and body tags. The following block types are available:
   - **Info Block**: Use `#ih` for the header and `#ib` for the body to provide additional information.
@@ -16,7 +16,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 - **Calculations**: Wrap calculations in `#cal` tags to create custom-styled calculation elements.
 
 - **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags.
-- **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources. 
+- **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
 
 ## How to Import and Use
 The converter is written in TypeScript and lives in `app/`. Use it from source with a bundler that compiles TypeScript, such as Vite:
@@ -36,7 +36,9 @@ The converter is written in TypeScript and lives in `app/`. Use it from source w
    const htmlContent = converter.convert(`# Hello World!`, "");
    document.body.innerHTML = htmlContent;
    ```
-5. Define the two global functions the generated HTML calls: `copyCodeBlock(button)` for the copy button of code blocks, and `toggleSources(id)` for source groups. `app/src/main.ts` defines both.
+5. Define the global function the generated HTML calls: `copyCodeBlock(button)`, for the copy button of code blocks. Its block's `data-code-index` indexes `converter.codeBlocks`, and you can report the result in the button's `.markdown-formatted-code-copy-label`. `app/src/main.ts` shows an implementation.
+
+The output is wrapped in `<div class="markdown-body">`, and the stylesheet only styles what is inside it. Colors, type sizes and spacing are `--md-…` custom properties on `:root`: override them to theme the output, or use them in your own page (for example `background: var(--md-bg)`).
 
 To see every feature, run `npm install` and then `npm run dev` in `app/`: it opens the showcase, an editor with a live preview.
 
@@ -51,7 +53,7 @@ A: Yes, you can add your own fonts to the `assets/fonts` directory and update th
 A: Yes, the converter fully supports images. Simply include them in your Markdown, and they will be rendered seamlessly in the HTML output.
 
 **Q: Are themes supported?**
-A: Yes, the Markdown Converter comes with built-in support for both dark and light themes. Comprehensive documentation on CSS variables is provided, allowing you to customize the themes to suit your needs.
+A: Yes, the Markdown Converter comes with built-in support for both dark and light themes: add the `dark-mode` class to `<html>` for the dark theme. Every color, size and spacing value is a documented `--md-…` CSS variable in `markdown-styles.css`, so you can customize the themes to suit your needs.
 
 **Q: Can it load Markdown files?**
 A: Yes, you can use the `loadMarkdown(path)` function to load and convert Markdown content directly from a file.

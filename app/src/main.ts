@@ -32,7 +32,7 @@ window.copyCodeBlock = async (button) => {
 	const codeBlock = button.closest(".markdown-formatted-code");
 	const index = Number.parseInt(codeBlock?.getAttribute("data-code-index") ?? "", 10);
 	const code = converter.codeBlocks[index];
-	const label = button.querySelector(".code-copy-text");
+	const label = button.querySelector(".markdown-formatted-code-copy-label");
 
 	const showLabel = (text: string) => {
 		if (label) label.textContent = text;
@@ -50,11 +50,6 @@ window.copyCodeBlock = async (button) => {
 		showLabel("Failed");
 	}
 	setTimeout(() => showLabel("Copy"), 2000);
-};
-
-// Called by the generated HTML.
-window.toggleSources = (id) => {
-	document.getElementById(id)?.classList.toggle("expanded");
 };
 
 themeToggle.addEventListener("click", () => {

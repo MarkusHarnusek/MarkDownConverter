@@ -17,12 +17,17 @@ import { matchSource, renderSources } from "../elements/sources.ts";
 import { TABLE_END, isTableRow, isTableSeparator, renderTableRow, renderTableStart } from "../elements/table.ts";
 import { parseLine } from "./line-parser.ts";
 
+/** Wraps every conversion. markdown-styles.css only styles what is inside it. */
+const BODY_OPEN = '<div class="markdown-body">';
+const BODY_CLOSE = "</div>";
+
 /**
  * Converts markdown to HTML in a single pass over its lines.
  *
  * Each line is checked against the delimited blocks first, in this order: `#codefs(lang)` …
  * `#codefe`, `#cal` … `#cal`, ``` fences and `#src[]()` lines. Any other line is a table row,
  * a list item, or goes to parseLine. A last pass merges signature markers into blocks.
+ * The result is wrapped in a `markdown-body` element.
  */
 export function convertMarkdown(md: string): ConversionResult {
 	return new BlockParser(md.split("\n")).parse();
@@ -58,7 +63,7 @@ class BlockParser {
 		this.closeOpenBlocks();
 
 		return {
-			html: groupSignatureBlocks(this.html.join("\n")),
+			html: `${BODY_OPEN}\n${groupSignatureBlocks(this.html.join("\n"))}\n${BODY_CLOSE}`,
 			codeBlocks: this.codeBlocks,
 			headingCount: this.headingCount,
 		};

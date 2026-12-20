@@ -24,10 +24,13 @@ export function highlightCode(lines: readonly string[]): string[] {
 	return lines.map((line) => highlightLine(line));
 }
 
-/** Highlights one line of code as a `<p>` that keeps its whitespace. An empty line becomes `<br>`. */
+/**
+ * Highlights one line of code as a `<p class="markdown-code-line">`, which the stylesheet makes
+ * keep its whitespace. An empty line becomes `<br>`.
+ */
 export function highlightLine(line: string): string {
 	const html = line === "" ? "<br>" : tokenizeLine(line).map(renderToken).join("");
-	return `<p style="white-space: pre;">${html}</p>`;
+	return `<p class="markdown-code-line">${html}</p>`;
 }
 
 function renderToken({ kind, value }: CodeToken): string {

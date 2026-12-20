@@ -1,827 +1,567 @@
+/*
+ * Styles for the HTML that the converter generates. Everything is scoped to `.markdown-body`,
+ * the element that wraps each conversion, except the design tokens below, which the host page
+ * may also use and override. Dark mode: add the `dark-mode` class to <html>.
+ */
+
 @font-face {
 	font-family: "league-spartan";
-	src: url("./assets/fonts/league-spartan/LeagueSpartan-VariableFont_wght.ttf"); /* Change the path to the font if needed */
+	src: url("./assets/fonts/league-spartan/LeagueSpartan-VariableFont_wght.ttf") format("truetype");
+	font-weight: 100 900;
+	font-display: swap;
 }
 
-/* === UI Theme Colors (Light Mode) === */
+/* === Design tokens === */
 :root {
-	--bg-color: #f6f6f6; /* Main background color */
-	--text-color: #0a0a0a; /* Primary text color */
-	--header-text-color: #0a0a0a; /* Header text color */
-	--border-color: rgba(0, 0, 0, 0.1); /* Border and divider color */
-	--hover-bg: rgba(0, 0, 0, 0.1); /* Background on hover state */
-	--button-bg: #f0f0f0; /* Button and container background */
-	--button-text: #0a0a0a; /* Button text color */
-	--topic-selected-color: rgb(44, 98, 245); /* Active/selected element color */
+	/* Typography */
+	--md-font-sans: "league-spartan", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+	--md-font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+	--md-line-height: 1.65;
+	--md-line-height-tight: 1.25;
+	--md-line-height-code: 1.6;
+	--md-measure: 72ch; /* Longest line of text */
 
-	/* === Markdown Code Styling === */
-	--md-code-bg-color: #f5f5f5; /* Code block background */
-	--md-inline-code-bg: #f4f4f4; /* Inline code background */
-	--md-code-block-bg: #f8f9fa; /* Code block background (main) */
-	--md-code-block-border: #e9ecef; /* Code block border color */
-	--md-greyed-out: #a6a6a6; /* Disabled/muted text color */
+	/*
+	 * Type scale (rem, so the host's root size scales everything). The body is 18px: League
+	 * Spartan has a small x-height, and this keeps it comfortable on a phone. Every heading is
+	 * larger than the body, and each level is larger than the one below it.
+	 */
+	--md-text-xs: 0.875rem; /* Labels and controls */
+	--md-text-sm: 0.9375rem; /* Code and secondary text */
+	--md-text-md: 1.125rem; /* Body */
+	--md-heading-6: 1.25rem;
+	--md-heading-5: 1.375rem;
+	--md-heading-4: 1.5rem;
+	--md-heading-3: 1.75rem;
+	--md-heading-2: 2.125rem;
+	--md-heading-1: 2.75rem;
 
-	/* === Markdown Signature Blocks === */
-	--md-positive-bg: rgba(34, 197, 94, 0.1); /* Success/positive background */
-	--md-positive-color: rgb(22, 101, 52); /* Success/positive text color */
-	--md-warning-bg: rgba(245, 158, 11, 0.1); /* Warning background */
-	--md-warning-color: rgb(146, 64, 14); /* Warning text color */
-	--md-negative-bg: rgba(239, 68, 68, 0.1); /* Error/negative background */
-	--md-negative-color: rgb(153, 27, 27); /* Error/negative text color */
-	--md-info-bg: rgba(59, 130, 246, 0.1); /* Info background */
-	--md-info-color: rgb(30, 64, 175); /* Info text color */
+	/* Spacing, on a 4px grid */
+	--md-space-1: 0.25rem;
+	--md-space-2: 0.5rem;
+	--md-space-3: 0.75rem;
+	--md-space-4: 1rem;
+	--md-space-6: 1.5rem;
 
-	/* === Markdown Button Containers === */
-	--md-button-container: rgb(200, 200, 200); /* Button container border color */
-	--md-button-container-hover: rgb(160, 160, 160); /* Button container hover border */
+	--md-radius-sm: 4px;
+	--md-radius: 6px;
+	--md-border-width: 1px;
+	--md-accent-width: 3px; /* The colored edge of message blocks */
+	--md-tap-target: 2.75rem; /* Minimum size of controls on touch screens */
 
-	/* === Markdown Tables === */
-	--md-table-border: #d1d5db; /* Table border color */
-	--md-table-header-bg: #f3f4f6; /* Table header background */
-	--md-table-header-color: #374151; /* Table header text color */
-	--md-table-cell-bg: white; /* Table cell background */
-	--md-table-row-even-bg: #fbfbfb; /* Even row background (zebra striping) */
-	--md-table-row-hover-bg: #f3f4f6; /* Table row hover background */
+	/* Colors: text contrast is at least 4.5:1 (WCAG AA) on --md-bg and --md-surface */
+	--md-bg: #fbfbfa; /* Page background, for the host */
+	--md-text: #1c1c1c;
+	--md-text-muted: #5e5e5b;
+	--md-border: #e2e2df;
+	--md-border-strong: #c9c9c5;
+	--md-surface: #f3f3f1; /* Code, table headers and controls */
+	--md-surface-hover: #e9e9e6;
+	--md-link: #1a56c7;
+	--md-focus: #1a56c7;
 
-	/* === Code Block Syntax Highlighting === */
-	--md-cb-text: #0a0a0a; /* Default code text color */
-	--md-cb-comment: #188418; /* Comment text color */
-	--md-cb-number: #dfb11b; /* Number literal color */
-	--md-cb-keyword: #0e00d5; /* Keyword color */
-	--md-cb-hash: #c915e1; /* Hash/special symbol color */
-	--md-cb-qmark: #a84600; /* Question mark/operator color */
-	--md-cb-brc: var(--md-cb-text); /* Round brackets color */
-	--md-cb-cbrc: var(--md-cb-text); /* Curly brackets color */
-	--md-cb-sbrc: var(--md-cb-keyword); /* Square brackets color */
-	--md-cb-dot: var(--md-cb-text); /* Dot/period color */
-	--md-cb-object: #001369; /* Object/class name color */
-	--md-cb-property: #575a00; /* Property/attribute name color */
+	/* Message blocks: the text color of each type; its background is a tint of it */
+	--md-info: #1d58c4;
+	--md-positive: #1c7135;
+	--md-warning: #8a5300;
+	--md-negative: #b3261e;
+	--md-tint: 7%;
+
+	/* Syntax highlighting in #codefs blocks */
+	--md-syntax-text: var(--md-text);
+	--md-syntax-comment: #3b7a3b;
+	--md-syntax-number: #985800;
+	--md-syntax-keyword: #2638c4;
+	--md-syntax-hash: #9a2a9e;
+	--md-syntax-string: #a13d00;
+	--md-syntax-object: #123f78;
+	--md-syntax-property: #5c5d00;
 }
 
-/* === UI Theme Colors (Dark Mode) === */
 :root.dark-mode {
-	--bg-color: #1e1e1e; /* Dark background color */
-	--text-color: #e0e0e0; /* Light text for dark mode */
-	--header-text-color: #ffffff; /* Bright header text */
-	--border-color: rgba(255, 255, 255, 0.1); /* Light border color */
-	--hover-bg: rgba(255, 255, 255, 0.1); /* Light hover background */
-	--button-bg: #2d2d2d; /* Dark button background */
-	--button-text: #e0e0e0; /* Light button text */
-	--topic-selected-hover-bg: rgba(79, 128, 235, 0.2); /* Selected element hover background */
+	--md-bg: #1a1a1a;
+	--md-text: #e6e6e3;
+	--md-text-muted: #a3a3a0;
+	--md-border: #323230;
+	--md-border-strong: #4a4a47;
+	--md-surface: #232323;
+	--md-surface-hover: #2e2e2c;
+	--md-link: #82aaff;
+	--md-focus: #82aaff;
 
-	/* === Markdown Code Styling (Dark Mode) === */
-	--md-code-bg-color: #2d2d2d; /* Dark code block background */
-	--md-inline-code-bg: #2d2d2d; /* Dark inline code background */
-	--md-code-block-bg: #2d2d2d; /* Dark code block background (main) */
-	--md-code-block-border: #3d3d3d; /* Dark code block border */
+	--md-info: #82aaff;
+	--md-positive: #63c985;
+	--md-warning: #e9b44c;
+	--md-negative: #ff8a80;
+	--md-tint: 12%;
 
-	/* === Markdown Signature Blocks (Dark Mode) === */
-	--md-positive-bg: rgba(34, 197, 94, 0.2); /* Dark success background */
-	--md-positive-color: rgb(111, 218, 152); /* Bright success text */
-	--md-warning-bg: rgba(245, 158, 11, 0.2); /* Dark warning background */
-	--md-warning-color: rgb(251, 191, 36); /* Bright warning text */
-	--md-negative-bg: rgba(239, 68, 68, 0.2); /* Dark error background */
-	--md-negative-color: rgb(252, 165, 165); /* Bright error text */
-	--md-info-bg: rgba(59, 130, 246, 0.2); /* Dark info background */
-	--md-info-color: rgb(147, 197, 253); /* Bright info text */
-
-	/* === Markdown Button Containers (Dark Mode) === */
-	--md-button-container: rgb(80, 80, 80); /* Dark button container border */
-	--md-button-container-hover: rgb(120, 120, 120); /* Dark button hover border */
-
-	/* === Markdown Tables (Dark Mode) === */
-	--md-table-border: #3d3d3d; /* Dark table border */
-	--md-table-header-bg: #2d2d2d; /* Dark table header background */
-	--md-table-header-color: #e0e0e0; /* Light table header text */
-	--md-table-cell-bg: #1e1e1e; /* Dark table cell background */
-	--md-table-row-even-bg: #252525; /* Dark even row background */
-	--md-table-row-hover-bg: #2d2d2d; /* Dark table row hover background */
-
-	/* === Code Block Syntax Highlighting (Dark Mode) === */
-	--md-cb-text: #e0e0e0; /* Light code text */
-	--md-cb-comment: #379837; /* Green comment color */
-	--md-cb-number: #dfb11b; /* Number color */
-	--md-cb-keyword: #4f43ff; /* Bright keyword color */
-	--md-cb-hash: #cf11e8; /* Bright hash/symbol color */
-	--md-cb-qmark: #db8b52; /* Orange operator color */
-	--md-cb-brc: var(--md-cb-text); /* Round brackets color */
-	--md-cb-cbrc: var(--md-cb-text); /* Curly brackets color */
-	--md-cb-sbrc: var(--md-cb-keyword); /* Square brackets color */
-	--md-cb-dot: var(--md-cb-text); /* Dot/period color */
-	--md-cb-object: #bbc2e3; /* Light object/class name color */
-	--md-cb-property: #e6e7c8; /* Light property/attribute name color */
+	--md-syntax-comment: #78b878;
+	--md-syntax-number: #e2b65a;
+	--md-syntax-keyword: #9aa6ff;
+	--md-syntax-hash: #dd94ee;
+	--md-syntax-string: #e8a07a;
+	--md-syntax-object: #a9c8ff;
+	--md-syntax-property: #d6d6a4;
 }
 
-/* Base Body Styles */
-body {
-	font-family: "league-spartan", Arial, sans-serif;
-	line-height: 1.6;
-	margin: 0;
-	padding: 0;
+/* === Base === */
+.markdown-body {
+	max-width: var(--md-measure);
+	color: var(--md-text);
+	font-family: var(--md-font-sans);
+	font-size: var(--md-text-md);
+	line-height: var(--md-line-height);
+	overflow-wrap: break-word;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
 }
 
-/* Heading Styles */
+.markdown-body *,
+.markdown-body *::before,
+.markdown-body *::after {
+	box-sizing: border-box;
+}
+
+.markdown-body > :first-child {
+	margin-top: 0;
+}
+
+.markdown-body :focus-visible {
+	outline: 2px solid var(--md-focus);
+	outline-offset: 2px;
+}
+
+.markdown-icon {
+	flex: none;
+	width: 1em;
+	height: 1em;
+}
+
+/* === Headings === */
 .markdown-heading {
-	font-weight: bold;
-	margin: 0.5em 0 0.25em;
+	margin: var(--md-space-6) 0 var(--md-space-2);
+	font-weight: 700;
+	line-height: var(--md-line-height-tight);
+	scroll-margin-top: var(--md-space-4);
 }
 
-.markdown-heading h1 {
-	font-size: 2em;
+h1.markdown-heading {
+	font-size: var(--md-heading-1);
+	letter-spacing: -0.02em;
 }
 
-.markdown-heading h2 {
-	font-size: 1.75em;
+h2.markdown-heading {
+	font-size: var(--md-heading-2);
+	letter-spacing: -0.015em;
 }
 
-.markdown-heading h3 {
-	font-size: 1.5em;
+h3.markdown-heading {
+	font-size: var(--md-heading-3);
+	letter-spacing: -0.01em;
 }
 
-.markdown-heading h4 {
-	font-size: 1.25em;
+h4.markdown-heading {
+	font-size: var(--md-heading-4);
 }
 
-.markdown-heading h5 {
-	font-size: 1em;
+h5.markdown-heading {
+	font-size: var(--md-heading-5);
+	font-weight: 600;
 }
 
-.markdown-heading h6 {
-	font-size: 0.875em;
+h6.markdown-heading {
+	font-size: var(--md-heading-6);
+	font-weight: 600;
 }
 
-/* Paragraph Styles */
+/* === Text === */
+/* Blank lines render as <br>, so authors set the space between blocks: blocks add little. */
 .markdown-paragraph {
-	margin: 0.25em 0;
+	margin: 0;
 }
 
-/* Unordered Lists */
-.markdown-list {
-	list-style-type: disc;
-	margin: 0.25em 0 0.25em 1.5em;
-	padding: 0;
-}
-
-.markdown-list-item {
-	margin: 0.25em 0;
-}
-
-/* Ordered Lists */
-.markdown-ordered-list {
-	list-style-type: decimal;
-	margin: 0.25em 0 0.25em 1.5em;
-	padding: 0;
-}
-
-.markdown-ordered-list-item {
-	margin: 0.25em 0;
-}
-
-/* Bold Text */
 .markdown-bold {
-	font-weight: bold;
+	font-weight: 700;
 }
 
-/* Italic Text */
 .markdown-italic {
 	font-style: italic;
 }
 
-/* Strikethrough Text */
 .markdown-strikethrough {
-	text-decoration: line-through;
-	opacity: 0.7;
+	color: var(--md-text-muted);
 }
 
-/* Inline Code */
-.markdown-code {
-	font-family: monospace;
-	background-color: var(--md-inline-code-bg);
-	padding: 0.2em 0.4em;
-	border-radius: 4px;
-	transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-
-/* Standard Code Block */
-.markdown-code-block {
-	font-family: monospace;
-	background-color: var(--md-code-block-bg);
-	border: 1px solid var(--md-code-block-border);
-	border-radius: 5px;
-	padding: 1rem;
-	margin: 1rem 0;
-	overflow-x: auto;
-	white-space: pre;
-	transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
-}
-
-/* Standard Links */
 .markdown-link {
-	color: rgb(44, 98, 245);
-	text-decoration: none;
-	transition: 0.1s;
+	color: var(--md-link);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	overflow-wrap: anywhere;
 }
 
 .markdown-link:hover {
-	text-decoration: underline;
-	color: rgba(44, 98, 245, 0.8);
+	text-decoration-thickness: 2px;
 }
 
-/* Success/Positive Block */
-.markdown-positive {
-	background-color: var(--md-positive-bg);
-	border-left: 4px solid rgb(34, 197, 94);
-	padding: 0.5rem 0.75rem;
-	margin: 0.5rem 0;
-	border-radius: 3px;
-	font-family: "league-spartan", Arial, sans-serif;
-	font-weight: 500;
-	color: var(--md-positive-color);
-	transition: background-color 0.3s ease, color 0.3s ease;
+.markdown-code {
+	padding: 0.125em 0.375em;
+	border-radius: var(--md-radius-sm);
+	background-color: var(--md-surface);
+	font-family: var(--md-font-mono);
+	font-size: 0.875em;
 }
 
-/* Warning Block */
-.markdown-warning {
-	background-color: var(--md-warning-bg);
-	border-left: 3px solid rgb(245, 158, 11);
-	border-radius: 3px;
-	padding: 0.5rem 0.75rem;
-	margin: 0.5rem 0;
-	font-family: "league-spartan", Arial, sans-serif;
-	font-weight: 500;
-	color: var(--md-warning-color);
-	transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-/* Error/Negative Block */
-.markdown-negative {
-	background-color: var(--md-negative-bg);
-	border-left: 4px solid rgb(239, 68, 68);
-	padding: 0.5rem 0.75rem;
-	margin: 0.5rem 0;
-	border-radius: 3px;
-	font-family: "league-spartan", Arial, sans-serif;
-	font-weight: 500;
-	color: var(--md-negative-color);
-	transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-/* Info Block */
-.markdown-info {
-	background-color: var(--md-info-bg);
-	border-left: 4px solid rgb(59, 130, 246);
-	padding: 0.5rem 0.75rem;
-	margin: 0.5rem 0;
-	border-radius: 3px;
-	font-family: "league-spartan", Arial, sans-serif;
-	font-weight: 500;
-	color: var(--md-info-color);
-	transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-/* Signature Block Sub-components */
-.markdown-signature-heading {
-	margin: 0 0 0.25rem 0;
-	font-weight: 600;
-	font-size: 1.1em;
-	color: inherit;
-}
-
-.markdown-signature-header {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-
-.markdown-signature-body {
-	margin: 0;
-	font-weight: 400;
-	opacity: 0.9;
-}
-
-.markdown-signature-header .icon {
-	height: 16px;
-	width: 16px;
-	margin-top: -0.37rem;
-}
-
-/* Signature Block Icons - Light Mode */
-.markdown-positive .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(27%) sepia(51%) saturate(2878%) hue-rotate(106deg) brightness(91%) contrast(97%);
-	transition: filter 0.3s ease;
-}
-
-.markdown-warning .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(41%) sepia(94%) saturate(1263%) hue-rotate(13deg) brightness(94%) contrast(91%);
-}
-
-.markdown-negative .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(15%) sepia(73%) saturate(3607%) hue-rotate(347deg) brightness(89%) contrast(88%);
-	transition: filter 0.3s ease;
-}
-
-.markdown-info .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(2733%) hue-rotate(224deg) brightness(91%) contrast(95%);
-	transition: filter 0.3s ease;
-}
-
-/* Signature Block Icons - Dark Mode */
-:root.dark-mode .markdown-positive .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(79%) sepia(23%) saturate(864%) hue-rotate(88deg) brightness(96%) contrast(89%);
-	transition: filter 0.3s ease;
-}
-
-:root.dark-mode .markdown-warning .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(80%) sepia(47%) saturate(565%) hue-rotate(360deg) brightness(102%) contrast(98%);
-}
-
-:root.dark-mode .markdown-negative .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(84%) sepia(17%) saturate(1078%) hue-rotate(308deg) brightness(102%) contrast(98%);
-	transition: filter 0.3s ease;
-}
-
-:root.dark-mode .markdown-info .markdown-signature-header .icon {
-	filter: brightness(0) saturate(100%) invert(75%) sepia(26%) saturate(741%) hue-rotate(188deg) brightness(101%) contrast(98%);
-	transition: filter 0.3s ease;
-}
-
-/* Signature Block Heading Styles */
-.markdown-positive-heading {
-	background-color: var(--md-positive-heading-bg);
-	margin: -0.5rem -0.75rem 0.25rem -0.75rem;
-	padding: 0.5rem 0.75rem;
-	font-weight: 600;
-	font-size: 1.1em;
-	color: inherit;
-	border-radius: 3px 3px 0 0;
-}
-
-.markdown-positive-body {
-	margin: 0;
-	font-weight: 400;
-	opacity: 0.9;
-}
-
-.markdown-warning-heading {
-	background-color: var(--md-warning-heading-bg);
-	margin: -0.5rem -0.75rem 0.25rem -0.75rem;
-	padding: 0.5rem 0.75rem;
-	font-weight: 600;
-	font-size: 1.1em;
-	color: inherit;
-	border-radius: 3px 3px 0 0;
-}
-
-.markdown-warning-body {
-	margin: 0;
-	font-weight: 400;
-	opacity: 0.9;
-}
-
-.markdown-negative-heading {
-	background-color: var(--md-negative-heading-bg);
-	margin: -0.5rem -0.75rem 0.25rem -0.75rem;
-	padding: 0.5rem 0.75rem;
-	font-weight: 600;
-	font-size: 1.1em;
-	color: inherit;
-	border-radius: 3px 3px 0 0;
-}
-
-.markdown-negative-body {
-	margin: 0;
-	font-weight: 400;
-	opacity: 0.9;
-}
-
-.markdown-info-heading {
-	background-color: var(--md-info-heading-bg);
-	margin: -0.5rem -0.75rem 0.25rem -0.75rem;
-	padding: 0.5rem 0.75rem;
-	font-weight: 600;
-	font-size: 1.1em;
-	color: inherit;
-	border-radius: 3px 3px 0 0;
-}
-
-.markdown-info-body {
-	margin: 0;
-	font-weight: 400;
-	opacity: 0.9;
-}
-
-/* Images */
 .markdown-image {
 	max-width: 100%;
+	border-radius: var(--md-radius);
+	vertical-align: middle;
+}
+
+/* Keep the aspect ratio when max-width shrinks the image, unless a height was given. */
+.markdown-image:not([height]) {
 	height: auto;
-	border-radius: 5px;
-	margin: 0.5rem 0;
 }
 
-/* Main Table Container */
-.markdown-table {
-	border-collapse: separate;
-	border-spacing: 0;
-	/* allow table to be wider than viewport but scroll inside */
-	display: block;
-	width: 100%;
-	margin: 1rem 0;
-	font-family: "league-spartan", Arial, sans-serif;
-	border: 1px solid var(--md-table-border);
-	border-radius: 5px;
-	overflow-x: auto;
-	-webkit-overflow-scrolling: touch;
+/* === Lists === */
+.markdown-list,
+.markdown-ordered-list {
+	margin: var(--md-space-1) 0;
+	padding-left: var(--md-space-6);
 }
 
-/* Table Header Cells */
-.markdown-table-header {
-	background-color: var(--md-table-header-bg);
-	color: var(--md-table-header-color);
-	padding: 0.5rem 0.75rem;
-	text-align: left;
-	font-weight: 700;
-	border: 1px solid var(--md-table-border);
-	border-top: none;
-	border-left: none;
-	white-space: nowrap;
+.markdown-list-item,
+.markdown-ordered-list-item {
+	margin: var(--md-space-1) 0;
+	padding-left: var(--md-space-1);
 }
 
-.markdown-table-header:last-child {
-	border-right: none;
-}
-
-/* Table Data Cells */
-.markdown-table-cell {
-	padding: 0.5rem 0.75rem;
-	border: 1px solid var(--md-table-border);
-	border-top: none;
-	border-left: none;
-	background-color: var(--md-table-cell-bg);
-	white-space: nowrap;
-}
-
-.markdown-table-cell:last-child {
-	border-right: none;
-}
-
-/* Table Row Styling */
-.markdown-table-row:last-child .markdown-table-cell {
-	border-bottom: none;
-}
-
-.markdown-table-row:nth-child(even) .markdown-table-cell {
-	background-color: var(--md-table-row-even-bg);
-}
-
-.markdown-table-row:hover .markdown-table-cell {
-	background-color: var(--md-table-row-hover-bg);
-	transition: background-color 0.2s ease-in-out;
-}
-
-/* Desktop Table Styling */
-@media (min-width: 769px) {
-	.markdown-table {
-		display: table;
-		width: auto;
-		border-collapse: separate;
-		border-spacing: 0;
-		border: 1px solid var(--md-table-border);
-		border-radius: 5px;
-		overflow: hidden;
-		margin: 1rem 0;
-		background-clip: padding-box;
-	}
-
-	.markdown-table-header,
-	.markdown-table-cell {
-		border: none;
-		white-space: normal;
-		padding: 0.5rem 0.75rem;
-	}
-
-	.markdown-table-header {
-		background-color: var(--md-table-header-bg);
-		color: var(--md-table-header-color);
-		font-weight: 700;
-	}
-
-	.markdown-table-cell {
-		background-color: var(--md-table-cell-bg);
-	}
-
-	.markdown-table-row .markdown-table-cell:not(:last-child) {
-		border-right: 1px solid var(--md-table-border);
-	}
-
-	.markdown-table-row:not(:last-child) .markdown-table-cell {
-		border-bottom: 1px solid var(--md-table-border);
-	}
-}
-
-/* Button Container Box */
-.markdown-button-container {
-	padding: 1rem;
-	border: solid 2px var(--md-button-container);
-	width: fit-content;
-	border-radius: 5px;
-	transition: ease-in-out 0.2s;
-}
-
-.markdown-button-container:hover {
-	border: solid 2px var(--md-button-container-hover);
-}
-
-/* Button Container Heading */
-.markdown-button-heading {
-	font-weight: 600;
-	font-size: larger;
-}
-
-/* Calculation Display */
-.markdown-calculation {
-	padding: 1rem;
-	font-family: "Courier New", Courier, monospace;
-	transition: background-color 0.3s ease, border-color 0.3s ease;
-}
-
-/* Main Formatted Code Container */
+/* === Code surfaces: ``` blocks, #cal blocks and #codefs blocks === */
+.markdown-code-block,
+.markdown-calculation,
 .markdown-formatted-code {
-	font-family: monospace;
-	background-color: var(--md-code-bg-color);
-	border: 1px solid var(--md-code-block-border);
-	border-radius: 5px;
-	text-align: left;
-	padding: 0.5rem;
-	transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
-	overflow: visible;
+	margin: var(--md-space-2) 0;
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	background-color: var(--md-surface);
+	font-family: var(--md-font-mono);
+	font-size: var(--md-text-sm);
+	line-height: var(--md-line-height-code);
 }
 
-/* Formatted Code Header */
+.markdown-code-block,
+.markdown-calculation {
+	padding: var(--md-space-3) var(--md-space-4);
+	overflow-x: auto;
+}
+
+.markdown-code-block {
+	white-space: pre;
+}
+
+.markdown-calculation {
+	white-space: pre-wrap;
+}
+
+/* === #codefs blocks === */
 .markdown-formatted-code-header {
-	width: 100%;
-	padding: 0.3em 0.7em 0.3em 0.7em;
-	margin: 0;
-	height: auto;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	overflow: visible;
+	gap: var(--md-space-2);
+	padding: var(--md-space-1) var(--md-space-1) var(--md-space-1) var(--md-space-4);
+	border-bottom: var(--md-border-width) solid var(--md-border);
+	font-family: var(--md-font-sans);
 }
 
-/* Code Language Label */
-.code-lang {
-	font-family: "league-spartan";
+.markdown-formatted-code-language {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--md-text-muted);
+	font-size: var(--md-text-xs);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	user-select: none;
-	align-self: start;
-	color: var(--md-greyed-out);
-	font-size: 1.1em;
-	font-weight: 400;
-	margin: 0;
-	padding: 0;
 }
 
-/* Formatted Code Content Container */
+.markdown-formatted-code-copy {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--md-space-2);
+	min-height: 2rem;
+	padding: 0 var(--md-space-3);
+	border: 0;
+	border-radius: var(--md-radius-sm);
+	background: none;
+	color: var(--md-text-muted);
+	font: inherit;
+	font-size: var(--md-text-xs);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.markdown-formatted-code-copy:hover {
+	background-color: var(--md-surface-hover);
+	color: var(--md-text);
+}
+
+/* Line numbers and code scroll together; the numbers stay in view. */
 .markdown-formatted-code-content {
 	display: flex;
-	flex-direction: row;
-	align-self: flex-start;
-	gap: 0.5rem;
-	margin: 0;
+	padding: var(--md-space-3) 0;
 	overflow-x: auto;
 }
 
-/* Code Line Numbers */
 .markdown-formatted-code-line-numbers {
-	min-width: 1.5em;
+	position: sticky;
+	left: 0;
+	flex: none;
+	padding: 0 var(--md-space-3) 0 var(--md-space-4);
+	background-color: var(--md-surface);
+	color: var(--md-text-muted);
 	text-align: right;
-	color: #888;
 	user-select: none;
-	font-family: monospace;
-	padding-right: 0.5em;
-	line-height: normal;
 }
 
-/* Code Lines */
+.markdown-formatted-code-line-number {
+	display: block;
+}
+
 .markdown-formatted-code-content-lines {
-	flex: 1;
-	white-space: pre-wrap;
-	font-family: monospace;
-	line-height: normal;
+	flex: 1 0 auto;
+	padding-right: var(--md-space-4);
+	color: var(--md-syntax-text);
 }
 
-.markdown-formatted-code-content-lines p {
+.markdown-code-line {
 	margin: 0;
-	padding: 0;
+	white-space: pre;
 }
 
-/* Copy Button */
-.code-copy-button {
-	background-color: var(--button-bg);
-	color: var(--button-text);
-	border: 1px solid var(--border-color);
-	padding: 0.3rem 0.6rem;
-	border-radius: 4px;
-	cursor: pointer;
-	font-family: "league-spartan", sans-serif;
-	font-size: 12px;
-	display: flex;
-	align-items: center;
-	gap: 0.4rem;
-	transition: background-color 0.3s ease, color 0.3s ease, transform 0.1s ease, border-color 0.25s ease;
-	align-self: flex-end;
-	margin-right: 1rem;
-}
-
-.code-copy-button:hover {
-	background-color: var(--hover-bg);
-}
-
-.code-copy-button:active {
-	transform: scale(0.95);
-}
-
-/* Copy Button Icon */
-.code-copy-button .icon {
-	width: 14px;
-	height: 14px;
-}
-
-/* Make copy SVG adapt to theme by using CSS filters (svg file is an external <img>) */
-.code-copy-button .icon {
-	transition: filter 0.25s ease;
-	/* default: show as provided (dark path on light backgrounds) */
-	filter: none;
-}
-
-:root.dark-mode .code-copy-button .icon {
-	/* invert the icon for dark backgrounds (black -> white) */
-	filter: invert(1) brightness(1.1) contrast(1);
-}
-
-/* Copy Button Text */
-.code-copy-text {
-	line-height: 1;
-}
-
-/* Default Code Text */
-.markdown-code-text {
-	color: var(--md-cb-text);
-}
-
-/* Comments */
+/* Syntax tokens */
 .markdown-code-comment {
-	color: var(--md-cb-comment);
+	color: var(--md-syntax-comment);
+	font-style: italic;
 }
 
-/* Numbers & Numeric Literals */
 .markdown-code-number {
-	color: var(--md-cb-number);
+	color: var(--md-syntax-number);
 }
 
-/* Keywords */
-.markdown-code-keyword {
-	color: var(--md-cb-keyword);
-}
-
-/* Hash Symbols & Special Characters */
-.markdown-code-hash {
-	color: var(--md-cb-hash);
-}
-
-/* Question Marks & Other Operators */
-.markdown-code-qmark {
-	color: var(--md-cb-qmark);
-}
-
-/* Round Brackets/Parentheses */
-.markdown-code-brackets {
-	color: var(--md-cb-brc);
-}
-
-/* Curly Brackets/Braces */
-.markdown-code-curly-brackets {
-	color: var(--md-cb-cbrc);
-}
-
-/* Square Brackets */
+.markdown-code-keyword,
 .markdown-code-square-brackets {
-	color: var(--md-cb-sbrc);
+	color: var(--md-syntax-keyword);
 }
 
-/* Dots/Periods */
-.markdown-code-dot {
-	color: var(--md-cb-dot);
+.markdown-code-hash {
+	color: var(--md-syntax-hash);
 }
 
-/* Objects & Class Names */
+.markdown-code-qmark {
+	color: var(--md-syntax-string);
+}
+
 .markdown-code-object {
-	color: var(--md-cb-object);
+	color: var(--md-syntax-object);
 }
 
-/* Properties & Attributes */
 .markdown-code-property {
-	color: var(--md-cb-property);
+	color: var(--md-syntax-property);
 }
 
-/* Smooth transitions for markdown components on theme change */
-.markdown-table,
+/* .markdown-code-brackets, -curly-brackets and -dot keep the text color. */
+
+/* === Tables: as wide as their content, and scroll when wider than the page === */
+.markdown-table {
+	display: block;
+	width: max-content;
+	max-width: 100%;
+	margin: var(--md-space-2) 0;
+	overflow-x: auto;
+	border-collapse: collapse;
+	border-spacing: 0;
+}
+
 .markdown-table-header,
-.markdown-table-cell,
-.markdown-button-container,
-.markdown-positive,
-.markdown-warning,
-.markdown-negative,
-.markdown-info,
-.markdown-formatted-code,
-.markdown-code-block,
-.code-copy-button {
-    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.25s ease;
+.markdown-table-cell {
+	padding: var(--md-space-2) var(--md-space-3);
+	border: var(--md-border-width) solid var(--md-border);
+	text-align: left;
+	vertical-align: top;
 }
 
-/* Dark Mode Button & Container Styling */
-:root.dark-mode .markdown-button-container,
-:root.dark-mode .code-copy-button {
-    background: var(--bg-color);
-    border: 1px solid var(--end-border-color);
-    color: var(--button-text);
+.markdown-table-header {
+	background-color: var(--md-surface);
+	font-weight: 600;
 }
 
-/* === Sources Block === */
-.markdown-sources {
-	background-color: var(--border-color);
-	padding: 0;
-	border-radius: 20px;
-	font-family: "league-spartan", Arial, sans-serif;
-	overflow: hidden;
-	transition: background-color 0.3s ease, border-color 0.3s ease, height 0.3s ease;
-	width: fit-content;
-	height: 40px;
+/* === Message blocks (#ih/#ib, #+h/#+b, #wh/#wb, #-h/#-b) === */
+.markdown-info {
+	--md-tone: var(--md-info);
 }
 
-.markdown-sources.expanded {
-	height: auto;
-	background-color: var(--border-color);
+.markdown-positive {
+	--md-tone: var(--md-positive);
 }
 
-.markdown-sources-header {
+.markdown-warning {
+	--md-tone: var(--md-warning);
+}
+
+.markdown-negative {
+	--md-tone: var(--md-negative);
+}
+
+.markdown-message {
+	margin: var(--md-space-2) 0;
+	padding: var(--md-space-3) var(--md-space-4);
+	border-left: var(--md-accent-width) solid var(--md-tone);
+	border-radius: 0 var(--md-radius) var(--md-radius) 0;
+	background-color: color-mix(in srgb, var(--md-tone) var(--md-tint), transparent);
+}
+
+/* The icon centers on the first line, so a heading that wraps keeps it at the top. */
+.markdown-message-heading {
 	display: flex;
+	align-items: flex-start;
+	gap: var(--md-space-2);
+	margin: 0 0 var(--md-space-1);
+	color: var(--md-tone);
+	font-weight: 600;
+	line-height: var(--md-line-height-tight);
+}
+
+.markdown-message-heading > .markdown-icon {
+	margin-top: calc((var(--md-line-height-tight) * 1em - 1em) / 2);
+}
+
+.markdown-message-body {
+	margin: 0;
+}
+
+/* === Sources (#src) === */
+.markdown-sources {
+	width: fit-content;
+	max-width: 100%;
+	margin: var(--md-space-2) 0;
+}
+
+.markdown-sources-summary {
+	display: inline-flex;
 	align-items: center;
-	gap: 8px;
-	padding: 0.5rem 0.75rem;
+	gap: var(--md-space-2);
+	min-height: 2rem;
+	padding: 0 var(--md-space-3);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+	font-weight: 500;
+	list-style: none;
 	cursor: pointer;
 	user-select: none;
-	transition: background-color 0.2s ease;
 }
 
-.markdown-sources-header:hover {
-	background-color: var(--border-color);
-	filter: brightness(0.95);
+.markdown-sources-summary::-webkit-details-marker {
+	display: none;
+}
+
+/* A chevron that points right when closed and down when open. */
+.markdown-sources-summary::before {
+	content: "";
+	width: 0.4em;
+	height: 0.4em;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateX(-0.1em) rotate(-45deg);
+}
+
+.markdown-sources[open] > .markdown-sources-summary::before {
+	transform: translateY(-0.1em) rotate(45deg);
+}
+
+.markdown-sources-summary:hover {
+	background-color: var(--md-surface);
+	color: var(--md-text);
 }
 
 .markdown-sources-count {
-	font-weight: 500;
-	color: var(--md-greyed-out);
-}
-
-.markdown-sources-label {
-	font-weight: 500;
-	color: var(--text-color);
-	align-self: flex-start;
-	flex: 1;
+	color: var(--md-text-muted);
+	font-variant-numeric: tabular-nums;
 }
 
 .markdown-sources-list {
-	max-height: 0;
-	overflow: hidden;
-	transition: max-height 0.3s ease, padding 0.3s ease;
-	background-color: var(--button-bg);
-}
-
-.markdown-sources.expanded .markdown-sources-list {
-	max-height: 500px;
-	padding: 0.5rem 0;
+	margin: var(--md-space-2) 0 0;
+	padding-left: var(--md-space-6);
+	font-size: var(--md-text-sm);
 }
 
 .markdown-sources-item {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 0.4rem 0.75rem 0.4rem 1rem;
-	color: var(--text-color);
-	text-decoration: none;
+	margin: var(--md-space-1) 0;
+	padding-left: var(--md-space-1);
 }
 
-.markdown-sources-item-number {
+.markdown-sources-item::marker {
+	color: var(--md-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+/* === Button blocks (#bh(id)/#bb) === */
+.markdown-button-container {
+	width: fit-content;
+	max-width: 100%;
+	margin: var(--md-space-2) 0;
+	padding: var(--md-space-3) var(--md-space-4);
+	border: var(--md-border-width) solid var(--md-border-strong);
+	border-radius: var(--md-radius);
+}
+
+.markdown-button-container:hover {
+	border-color: var(--md-text-muted);
+}
+
+.markdown-button-heading {
+	font-size: var(--md-heading-6);
 	font-weight: 600;
-	min-width: 1.5em;
-	color: var(--md-greyed-out);
+	line-height: var(--md-line-height-tight);
 }
 
-.markdown-sources-item-text {
-	flex: 1;
-	transition: 1s ease;
+/* === Small screens: a tighter heading scale, but the body stays 18px === */
+@media (max-width: 40rem) {
+	:root {
+		--md-heading-5: 1.3125rem;
+		--md-heading-4: 1.375rem;
+		--md-heading-3: 1.5rem;
+		--md-heading-2: 1.75rem;
+		--md-heading-1: 2.125rem;
+	}
+
+	.markdown-code-block,
+	.markdown-calculation,
+	.markdown-message,
+	.markdown-button-container {
+		padding-inline: var(--md-space-3);
+	}
+
+	.markdown-formatted-code-line-numbers {
+		padding-left: var(--md-space-3);
+	}
+
+	.markdown-formatted-code-header {
+		padding-left: var(--md-space-3);
+	}
 }
 
-.markdown-sources-item-text:hover {
-	text-decoration: underline;
+/* === Touch screens: controls large enough to tap === */
+@media (pointer: coarse) {
+	.markdown-formatted-code-copy,
+	.markdown-sources-summary {
+		min-height: var(--md-tap-target);
+	}
+
+	.markdown-formatted-code-copy {
+		min-width: var(--md-tap-target);
+	}
 }

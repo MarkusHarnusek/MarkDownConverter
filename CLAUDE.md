@@ -30,8 +30,9 @@ From `app/`: `npm run dev` serves the showcase and opens it; `npm run typecheck`
 - Imports name the `.ts` file (`allowImportingTsExtensions`), and `erasableSyntaxOnly` is on: no enums, namespaces or constructor parameter properties.
 
 Details that span files:
-- **Global functions required from the host page** (not defined in the library; typed by `HostGlobals`): `copyCodeBlock(button)` and `toggleSources(id)`. Generated HTML uses inline `onclick=` handlers that call them. The showcase defines both in `main.ts`. `copyCodeBlock` looks up the raw code via `converter.codeBlocks[data-code-index]`, which is why the conversion stores plain text in `codeBlocks` and replaces it on every call.
-- Generated HTML references icons through the `ICONS` map in `core/icons.ts`, built with `new URL("../assets/icons/…", import.meta.url)`: paths resolve relative to that module (not the page), and Vite fingerprints or inlines them at build time.
+- **Global function required from the host page** (not defined in the library; typed by `HostGlobals`): `copyCodeBlock(button)`, called from an inline `onclick=` on each `#codefs` copy button. The showcase defines it in `main.ts`. It looks up the raw code via `converter.codeBlocks[data-code-index]`, which is why the conversion stores plain text in `codeBlocks` and replaces it on every call. Source groups are native `<details>` and need no script.
+- Icons are inline SVG strings in the `ICONS` map in `core/icons.ts` (`stroke="currentColor"`, so they follow the theme). They mirror the files in `assets/icons/`; the showcase uses those files as demo images.
+- Every conversion is wrapped in `<div class="markdown-body">`. The CSS is scoped to it, except the `--md-…` design tokens on `:root`, which the showcase also uses. Use the tokens instead of literal sizes, spacing or colors; text colors are chosen for at least 4.5:1 contrast.
 - Empty Markdown lines intentionally render as `<br>`.
 - Constructor takes `flatStructure` (page paths) and optional `contentStructure` (`PageNode[]`); `convert`'s `path` is looked up in `flatStructure` to set `currentPageIndex`. The showcase passes empty arrays and `""`.
 - Dark mode is a `dark-mode` class on `<html>` (`:root.dark-mode` overrides in the CSS), persisted in `localStorage["theme"]` by the host page.

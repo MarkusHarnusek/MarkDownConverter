@@ -2,5 +2,5 @@
 const LINK_PATTERN = /\[([^\]]+)\]\(([^)]+)\)/g;
 
 export function renderLinks(text: string): string {
-	return text.replace(LINK_PATTERN, '<a href="$2" target="_blank" class="markdown-link">$1</a>');
+	return text.replace(LINK_PATTERN, '<a href="$2" target="_blank" rel="noopener noreferrer" class="markdown-link">$1</a>');
 }

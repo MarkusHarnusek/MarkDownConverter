@@ -1,3 +1,4 @@
+import { escapeHtml } from "../core/escape.ts";
 import { highlightCode } from "../core/highlighter.ts";
 import { ICONS } from "../core/icons.ts";
 
@@ -18,22 +19,19 @@ export function isFormattedCodeEnd(line: string): boolean {
 
 /**
  * A highlighted block with line numbers and a copy button. The button calls the host's
- * global `copyCodeBlock(button)`, which finds the code by `index` (`data-code-index`).
+ * global `copyCodeBlock(button)`, which finds the code by `index` (`data-code-index`) and
+ * may report the result in the button's `.markdown-formatted-code-copy-label`, a live region.
  */
 export function renderFormattedCodeBlock(language: string, lines: readonly string[], index: number): string {
-	const lineNumbers = lines.map((_, i) => `<span class="markdown-formatted-code-line-number">${i + 1}</span>`).join("<br>");
+	const lineNumbers = lines.map((_, i) => `<span class="markdown-formatted-code-line-number">${i + 1}</span>`).join("");
 
-	// The code lines container is `white-space: pre-wrap`: keep whitespace out of it.
 	return `<div class="markdown-formatted-code" data-code-index="${index}">
 	<div class="markdown-formatted-code-header">
-		<p class="code-lang">${language}</p>
-		<button class="code-copy-button" onclick="copyCodeBlock(this)">
-			<img class="icon" src="${ICONS.copy}" alt="copy-icon">
-			<span class="code-copy-text">Copy</span>
-		</button>
+		<span class="markdown-formatted-code-language">${escapeHtml(language)}</span>
+		<button type="button" class="markdown-formatted-code-copy" onclick="copyCodeBlock(this)">${ICONS.copy}<span class="markdown-formatted-code-copy-label" aria-live="polite">Copy</span></button>
 	</div>
 	<div class="markdown-formatted-code-content">
-		<div class="markdown-formatted-code-line-numbers">${lineNumbers}</div>
+		<div class="markdown-formatted-code-line-numbers" aria-hidden="true">${lineNumbers}</div>
 		<div class="markdown-formatted-code-content-lines">${highlightCode(lines).join("")}</div>
 	</div>
 </div>`;

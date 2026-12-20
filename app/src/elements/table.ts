@@ -37,8 +37,8 @@ export function renderTableStart(line: string, nextLine: string): string[] {
 }
 
 export function renderTableRow(line: string, isHeader: boolean): string {
-	const tag = isHeader ? "th" : "td";
-	const className = isHeader ? "markdown-table-header" : "markdown-table-cell";
-	const cells = splitTableCells(line).map((cell) => `<${tag} class="${className}">${parseInline(cell)}</${tag}>`);
+	const open = isHeader ? '<th class="markdown-table-header" scope="col">' : '<td class="markdown-table-cell">';
+	const close = isHeader ? "</th>" : "</td>";
+	const cells = splitTableCells(line).map((cell) => `${open}${parseInline(cell)}${close}`);
 	return `<tr class="markdown-table-row">${cells.join("")}</tr>`;
 }

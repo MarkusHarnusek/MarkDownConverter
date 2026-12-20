@@ -8,7 +8,7 @@ const ORDERED_ITEM_PATTERN = /^\d+\.\s/;
 
 export const UNORDERED_LIST_OPEN = '<ul class="markdown-list">';
 export const UNORDERED_LIST_CLOSE = "</ul>";
-export const ORDERED_LIST_OPEN = '<ol class="markdown-ordered-list-spaced">';
+export const ORDERED_LIST_OPEN = '<ol class="markdown-ordered-list">';
 export const ORDERED_LIST_CLOSE = "</ol>";
 
 export function isUnorderedListItem(line: string): boolean {

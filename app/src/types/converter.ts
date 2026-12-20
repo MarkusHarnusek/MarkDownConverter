@@ -10,7 +10,7 @@ export interface PageNode {
 
 /** What one conversion produces. */
 export interface ConversionResult {
-	/** The HTML. */
+	/** The HTML, wrapped in a `<div class="markdown-body">` that scopes markdown-styles.css. */
 	html: string;
 	/** Plain text of each `#codefs` block, indexed by the block's `data-code-index`. */
 	codeBlocks: string[];
@@ -28,10 +28,10 @@ export interface ConversionResult {
  */
 export interface HostGlobals {
 	/**
-	 * Copies the code of the `#codefs` block that contains `button`. The block's
-	 * `data-code-index` attribute indexes `MarkdownConverter.codeBlocks`.
+	 * Copies the code of the `#codefs` block that contains `button`. The block
+	 * (`.markdown-formatted-code`) has a `data-code-index` attribute that indexes
+	 * `MarkdownConverter.codeBlocks`. To report the result, set the text of the button's
+	 * `.markdown-formatted-code-copy-label`: it is a live region, so screen readers announce it.
 	 */
 	copyCodeBlock(button: HTMLButtonElement): void | Promise<void>;
-	/** Toggles the `expanded` class on the sources block with this id. */
-	toggleSources(id: string): void;
 }

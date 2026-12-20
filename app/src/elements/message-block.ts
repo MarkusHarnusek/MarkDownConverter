@@ -13,19 +13,19 @@ export const MESSAGE_TAGS: readonly SignatureTag[] = [
 	{ pattern: /^#ib\s/, type: "info", part: "body" },
 ];
 
-/** A box with the type's icon and the heading, if there is one, then each body line. */
+/**
+ * A note with the type's icon and the heading, if there is one, then each body line. The
+ * heading is a paragraph, not an `<h…>`, so message blocks stay out of the document outline.
+ */
 export function renderMessageBlock(type: MessageType, { heading, bodies }: Pick<Signature, "heading" | "bodies">): string {
-	let html = `<div class="markdown-${type}">`;
+	let html = `<div class="markdown-message markdown-${type}" role="note">`;
 
 	if (heading) {
-		html += `<div class="markdown-signature-header">`;
-		html += `<img class="icon" src="${ICONS[type]}" alt="${type}-icon"></img>`;
-		html += `<h1 class="markdown-signature-heading">${heading}</h1>`;
-		html += `</div>`;
+		html += `<p class="markdown-message-heading">${ICONS[type]}<span>${heading}</span></p>`;
 	}
 
 	for (const body of bodies) {
-		html += `<p class="markdown-signature-body">${body}</p>`;
+		html += `<p class="markdown-message-body">${body}</p>`;
 	}
 
 	return html + "</div>";
