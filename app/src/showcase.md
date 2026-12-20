@@ -128,11 +128,4 @@ Consecutive `#src[<description>](<link>)` lines are grouped into one collapsible
 #src[MDN Web Docs](https://developer.mozilla.org)
 #src[GitHub Flavored Markdown Spec](https://github.github.com/gfm/)
 
-## Buttons
-
-#bh(demo-button) Button Heading
-#bb Button blocks have a heading with an ID and a body.
-
----
-
 That's everything. Happy converting!

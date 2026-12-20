@@ -25,7 +25,7 @@ From `app/`: `npm run dev` serves the showcase and opens it; `npm run typecheck`
 - `MarkdownConverter` (`core/markdown-converter.ts`) wraps it: `convert(md, path)` calls `convertMarkdown`, then keeps `codeBlocks`, `headingCount` and `currentPageIndex` for the host page.
 - `parseInline` (`core/inline-parser.ts`) applies the rules in `elements/inline/` in a fixed order: images before links, bold before italic, inline code last.
 - `#codefs` highlighting: `tokenizeLine` (`core/tokenizer.ts`) classifies each token as a `TokenKind`, and `highlightCode` (`core/highlighter.ts`) maps kinds to `markdown-code-…` classes. Escaping happens there, not when lines are accumulated.
-- Signature blocks (the `#ih/#ib`, `#+h/#+b`, `#wh/#wb`, `#-h/#-b` message blocks and `#bh(id)/#bb` buttons) take two passes, both in `elements/signature.ts`: tag lines become `SIGNATURE_START:type:part:content[:id]` marker lines in the HTML, then `groupSignatureBlocks` merges each run of markers of one type into a block. Fields are split on `:`, so a colon in the content truncates it.
+- Signature blocks (the `#ih/#ib`, `#+h/#+b`, `#wh/#wb`, `#-h/#-b` message blocks) take two passes, both in `elements/signature.ts`: tag lines become `SIGNATURE_START:type:part:content` marker lines in the HTML, then `groupSignatureBlocks` merges each run of markers of one type into a block. Fields are split on `:`, so a colon in the content truncates it.
 - Consecutive `#src[desc](link)` lines are buffered in `pendingSources` and emitted as one collapsible group by `renderSources`.
 - Imports name the `.ts` file (`allowImportingTsExtensions`), and `erasableSyntaxOnly` is on: no enums, namespaces or constructor parameter properties.
 

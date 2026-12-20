@@ -1,4 +1,4 @@
-import type { MessageType, Signature, SignatureTag } from "../types/index.ts";
+import type { Signature, SignatureTag } from "../types/index.ts";
 import { ICONS } from "../core/icons.ts";
 
 /** The heading (`…h`) and body (`…b`) tags of each message block type. */
@@ -17,7 +17,7 @@ export const MESSAGE_TAGS: readonly SignatureTag[] = [
  * A note with the type's icon and the heading, if there is one, then each body line. The
  * heading is a paragraph, not an `<h…>`, so message blocks stay out of the document outline.
  */
-export function renderMessageBlock(type: MessageType, { heading, bodies }: Pick<Signature, "heading" | "bodies">): string {
+export function renderMessageBlock({ type, heading, bodies }: Signature): string {
 	let html = `<div class="markdown-message markdown-${type}" role="note">`;
 
 	if (heading) {
