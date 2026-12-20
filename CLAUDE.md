@@ -9,7 +9,7 @@ A dependency-free, browser-only Markdown → styled HTML converter with custom s
 - `src/markdown-converter.js` — the whole converter: one ES-module `MarkdownConverter` class (default export).
 - `src/markdown-styles.css` — all styling, including the light/dark theme variables.
 - `markdown-converter-showcase.html` — live demo (editor + preview) and the only way to exercise changes.
-- `src/assets/` — fonts (Montserrat, Roboto, League Spartan) and SVG icons used by generated HTML.
+- `app/src/assets/fonts/` — fonts (Montserrat, Roboto, League Spartan); `app/src/assets/icons/` — SVG icons used by generated HTML.
 
 ## Running / testing
 
@@ -28,7 +28,7 @@ Supporting methods:
 
 Details that span files:
 - **Global functions required from the host page** (not defined in the module): `copyCodeBlock(button)` and `toggleSources(id)`. Generated HTML uses inline `onclick=` handlers that call them. The showcase defines both. `copyCodeBlock` looks up the raw code via `converter.codeBlocks[data-code-index]`, which is why `convert` stores plain text in `this.codeBlocks` and resets it on every call.
-- Generated HTML references icons via `imagePath` (default `./src/assets/img/`), which is relative to the page, not the module.
+- Generated HTML references icons through the module-level `ICONS` map, built with `new URL("./assets/icons/…", import.meta.url)`: paths resolve relative to the module (not the page), and Vite fingerprints or inlines them at build time.
 - Empty Markdown lines intentionally render as `<br>`.
 - Constructor takes `flatStructure` (page paths) and optional `contentStructure`; `convert`'s `path` is looked up in `flatStructure` for prev/next navigation. The showcase passes empty arrays and `""`.
 - Dark mode is a `dark-mode` class on `<html>` (`:root.dark-mode` overrides in the CSS), persisted in `localStorage["theme"]` by the host page.

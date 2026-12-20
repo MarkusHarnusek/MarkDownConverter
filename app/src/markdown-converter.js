@@ -19,10 +19,20 @@
  *       if (element) element.classList.toggle('expanded');
  *   }
  */
-class MarkdownConverter {
-	/** @type {path} - The path where the image assets are found */
-	imagePath = `/assets/img/`;
 
+/**
+ * Icon URLs, resolved relative to this module so they work with or without a bundler.
+ * Static `new URL(..., import.meta.url)` calls let Vite fingerprint and emit the files.
+ */
+const ICONS = {
+	copy: new URL("./assets/icons/copy.svg", import.meta.url).href,
+	positive: new URL("./assets/icons/circle-check.svg", import.meta.url).href,
+	warning: new URL("./assets/icons/triangle-exclamation.svg", import.meta.url).href,
+	negative: new URL("./assets/icons/cancel.svg", import.meta.url).href,
+	info: new URL("./assets/icons/circle-info.svg", import.meta.url).href,
+};
+
+class MarkdownConverter {
 	/** @type {number} - Counter for unique heading IDs */
 	headingCount;
 	
@@ -121,7 +131,7 @@ class MarkdownConverter {
                                     <div class="markdown-formatted-code-header">
                                         <p class="code-lang">${currentFormattedCodeLang}</p>
                                         <button class="code-copy-button" onclick="copyCodeBlock(this)">
-                                            <img class="icon" src="${this.imagePath}copy.svg" alt="copy-icon">
+                                            <img class="icon" src="${ICONS.copy}" alt="copy-icon">
                                             <span class="code-copy-text">Copy</span>
                                         </button>
                                     </div>
@@ -760,13 +770,13 @@ class MarkdownConverter {
 				html += `<div class="markdown-signature-header">`;
 				// Choose icon image based on signature type (match CSS custom properties)
 				if (signature.type === "positive") {
-					html += `<img class="icon" src="${this.imagePath}circle-check.svg" alt="positive-icon"></img>`;
+					html += `<img class="icon" src="${ICONS.positive}" alt="positive-icon"></img>`;
 				} else if (signature.type === "warning") {
-					html += `<img class="icon" src="${this.imagePath}triangle-exclamation.svg" alt="warning-icon"></img>`;
+					html += `<img class="icon" src="${ICONS.warning}" alt="warning-icon"></img>`;
 				} else if (signature.type === "negative") {
-					html += `<img class="icon" src="${this.imagePath}cancel.svg" alt="negative-icon"></img>`;
+					html += `<img class="icon" src="${ICONS.negative}" alt="negative-icon"></img>`;
 				} else if (signature.type === "info") {
-					html += `<img class="icon" src="${this.imagePath}circle-info.svg" alt="info-icon"></img>`;
+					html += `<img class="icon" src="${ICONS.info}" alt="info-icon"></img>`;
 				}
 				html += `<h1 class="markdown-signature-heading">${signature.heading}</h1>`;
 				html += `</div>`;
