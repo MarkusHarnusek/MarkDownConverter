@@ -5,7 +5,7 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Markdown Converter Showcase</title>
 
-		<link rel="stylesheet" href="./src/markdown-styles.css" />
+		<link rel="stylesheet" href="/src/markdown-styles.css" />
 
 		<style>
 			body {
@@ -81,50 +81,7 @@
 			</div>
 		</div>
 
-		<script type="module">
-			import MarkdownConverter from "./src/markdown-converter.js";
-
-			const converter = new MarkdownConverter([], []);
-			const input = document.getElementById("markdown-input");
-			const output = document.getElementById("markdown-output");
-
-			function updatePreview() {
-				const markdown = input.value;
-				const html = converter.convert(markdown, "");
-				output.innerHTML = html;
-			}
-
-			// Make copy function available globally for onclick handler
-			window.copyCodeBlock = async function (button) {
-				const codeBlock = button.closest(".markdown-formatted-code");
-				const codeIndex = parseInt(codeBlock.getAttribute("data-code-index"));
-				const code = converter.codeBlocks[codeIndex];
-				const textSpan = button.querySelector(".code-copy-text");
-
-				try {
-					await navigator.clipboard.writeText(code);
-					textSpan.textContent = "Copied!";
-					setTimeout(() => {
-						textSpan.textContent = "Copy";
-					}, 2000);
-				} catch (err) {
-					console.error("Failed to copy code: ", err);
-					textSpan.textContent = "Failed";
-					setTimeout(() => {
-						textSpan.textContent = "Copy";
-					}, 2000);
-				}
-			};
-
-			input.addEventListener("input", updatePreview);
-
-			updatePreview();
-
-			const savedTheme = localStorage.getItem("theme");
-			if (savedTheme === "dark") {
-				document.documentElement.classList.add("dark-mode");
-			}
-		</script>
+		<script type="module" src="/src/main.js"></script>
 
 		<script>
 			function toggleTheme() {
