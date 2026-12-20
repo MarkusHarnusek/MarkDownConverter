@@ -1,0 +1,186 @@
+import type { ConversionResult, Source } from "../types/index.ts";
+import { isCalculationDelimiter, renderCalculation } from "../elements/calculation.ts";
+import { CODE_BLOCK_CLOSE, CODE_BLOCK_OPEN, isCodeFence, renderCodeLine } from "../elements/code-block.ts";
+import { isFormattedCodeEnd, matchFormattedCodeStart, renderFormattedCodeBlock } from "../elements/formatted-code-block.ts";
+import {
+	ORDERED_LIST_CLOSE,
+	ORDERED_LIST_OPEN,
+	UNORDERED_LIST_CLOSE,
+	UNORDERED_LIST_OPEN,
+	isOrderedListItem,
+	isUnorderedListItem,
+	renderOrderedListItem,
+	renderUnorderedListItem,
+} from "../elements/list.ts";
+import { groupSignatureBlocks } from "../elements/signature.ts";
+import { matchSource, renderSources } from "../elements/sources.ts";
+import { TABLE_END, isTableRow, isTableSeparator, renderTableRow, renderTableStart } from "../elements/table.ts";
+import { parseLine } from "./line-parser.ts";
+
+/**
+ * Converts markdown to HTML in a single pass over its lines.
+ *
+ * Each line is checked against the delimited blocks first, in this order: `#codefs(lang)` …
+ * `#codefe`, `#cal` … `#cal`, ``` fences and `#src[]()` lines. Any other line is a table row,
+ * a list item, or goes to parseLine. A last pass merges signature markers into blocks.
+ */
+export function convertMarkdown(md: string): ConversionResult {
+	return new BlockParser(md.split("\n")).parse();
+}
+
+/** The state of one conversion. Use it once. */
+class BlockParser {
+	private readonly lines: readonly string[];
+	private readonly html: string[] = [];
+	private readonly codeBlocks: string[] = [];
+	private headingCount = 0;
+
+	private inUnorderedList = false;
+	private inOrderedList = false;
+	private inTable = false;
+	private inCodeBlock = false;
+	private inCalculation = false;
+	private calculationLines: string[] = [];
+	private inFormattedCode = false;
+	// Kept after `#codefe`, and only reset by the next `#codefs`.
+	private formattedCodeLanguage = "";
+	private formattedCodeLines: string[] = [];
+	private pendingSources: Source[] = [];
+
+	constructor(lines: readonly string[]) {
+		this.lines = lines;
+	}
+
+	parse(): ConversionResult {
+		for (const line of this.lines) {
+			this.parseBlockLine(line);
+		}
+		this.closeOpenBlocks();
+
+		return {
+			html: groupSignatureBlocks(this.html.join("\n")),
+			codeBlocks: this.codeBlocks,
+			headingCount: this.headingCount,
+		};
+	}
+
+	private parseBlockLine(line: string): void {
+		const formattedCodeLanguage = matchFormattedCodeStart(line);
+
+		if (formattedCodeLanguage !== null) {
+			this.inFormattedCode = true;
+			this.formattedCodeLanguage = formattedCodeLanguage;
+			this.formattedCodeLines = [];
+		} else if (isFormattedCodeEnd(line)) {
+			// Kept from v1: this also fires when no block is open, and then renders the
+			// previous block again.
+			const index = this.codeBlocks.length;
+			this.codeBlocks.push(this.formattedCodeLines.join("\n"));
+			this.html.push(renderFormattedCodeBlock(this.formattedCodeLanguage, this.formattedCodeLines, index));
+			this.inFormattedCode = false;
+		} else if (this.inFormattedCode) {
+			this.formattedCodeLines.push(line);
+		} else if (isCalculationDelimiter(line)) {
+			if (this.inCalculation) {
+				this.html.push(renderCalculation(this.calculationLines));
+			}
+			this.inCalculation = !this.inCalculation;
+			this.calculationLines = [];
+		} else if (this.inCalculation) {
+			this.calculationLines.push(line);
+		} else if (isCodeFence(line)) {
+			this.html.push(this.inCodeBlock ? CODE_BLOCK_CLOSE : CODE_BLOCK_OPEN);
+			this.inCodeBlock = !this.inCodeBlock;
+		} else if (this.inCodeBlock) {
+			this.html.push(renderCodeLine(line));
+		} else {
+			const source = matchSource(line);
+			if (source) {
+				this.pendingSources.push(source);
+			} else {
+				this.flushSources();
+				this.parseContentLine(line);
+			}
+		}
+	}
+
+	/** A line outside every delimited block: a table row, a list item, or a line for parseLine. */
+	private parseContentLine(line: string): void {
+		if (isTableRow(line)) {
+			if (!this.inTable) {
+				this.closeLists();
+				// Kept from v1: indexOf finds the first line with this text, which is not
+				// always this line.
+				const nextLine = this.lines[this.lines.indexOf(line) + 1] ?? "";
+				this.html.push(...renderTableStart(line, nextLine));
+				this.inTable = true;
+			} else if (!isTableSeparator(line)) {
+				this.html.push(renderTableRow(line, false));
+			}
+		} else if (isUnorderedListItem(line)) {
+			// Kept from v1: the new list opens before the other kind closes, and an open table
+			// is not closed.
+			if (!this.inUnorderedList) {
+				this.html.push(UNORDERED_LIST_OPEN);
+				this.inUnorderedList = true;
+			}
+			if (this.inOrderedList) {
+				this.html.push(ORDERED_LIST_CLOSE);
+				this.inOrderedList = false;
+			}
+			this.html.push(renderUnorderedListItem(line));
+		} else if (isOrderedListItem(line)) {
+			if (!this.inOrderedList) {
+				this.html.push(ORDERED_LIST_OPEN);
+				this.inOrderedList = true;
+			}
+			if (this.inUnorderedList) {
+				this.html.push(UNORDERED_LIST_CLOSE);
+				this.inUnorderedList = false;
+			}
+			this.html.push(renderOrderedListItem(line));
+		} else {
+			this.closeTable();
+			this.closeLists();
+			this.html.push(parseLine(line, () => this.headingCount++));
+		}
+	}
+
+	/** At the end of the input. An unclosed `#codefs` block is dropped. */
+	private closeOpenBlocks(): void {
+		this.closeLists();
+		if (this.inCodeBlock) {
+			this.html.push(CODE_BLOCK_CLOSE);
+		}
+		this.closeTable();
+		if (this.inCalculation) {
+			this.html.push(renderCalculation(this.calculationLines));
+		}
+		this.flushSources();
+	}
+
+	private closeLists(): void {
+		if (this.inUnorderedList) {
+			this.html.push(UNORDERED_LIST_CLOSE);
+			this.inUnorderedList = false;
+		}
+		if (this.inOrderedList) {
+			this.html.push(ORDERED_LIST_CLOSE);
+			this.inOrderedList = false;
+		}
+	}
+
+	private closeTable(): void {
+		if (this.inTable) {
+			this.html.push(...TABLE_END);
+			this.inTable = false;
+		}
+	}
+
+	private flushSources(): void {
+		if (this.pendingSources.length > 0) {
+			this.html.push(renderSources(this.pendingSources));
+			this.pendingSources = [];
+		}
+	}
+}

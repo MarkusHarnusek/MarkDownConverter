@@ -65,7 +65,7 @@
 		</style>
 	</head>
 	<body>
-		<button id="themeToggle" class="theme-toggle" onclick="toggleTheme()">
+		<button id="themeToggle" class="theme-toggle">
 			<span class="icon-text">Dark Mode</span>
 		</button>
 
@@ -81,24 +81,6 @@
 			</div>
 		</div>
 
-		<script type="module" src="/src/main.js"></script>
-
-		<script>
-			function toggleTheme() {
-				const root = document.documentElement;
-				const isDark = root.classList.toggle("dark-mode");
-				localStorage.setItem("theme", isDark ? "dark" : "light");
-
-				const button = document.getElementById("themeToggle");
-				button.querySelector(".icon-text").textContent = isDark ? "Light Mode" : "Dark Mode";
-			}
-
-			function toggleSources(id) {
-				const element = document.getElementById(id);
-				if (element) {
-					element.classList.toggle('expanded');
-				}
-			}
-		</script>
+		<script type="module" src="/src/main.ts"></script>
 	</body>
 </html>

@@ -4,39 +4,43 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-A dependency-free, browser-only Markdown → styled HTML converter with custom syntax extensions. There is no build step, package.json, linter, or test suite.
+A browser Markdown → styled HTML converter with custom syntax extensions, written in TypeScript, with no runtime dependencies. Everything lives in `app/`, a Vite project. There is no linter or test suite.
 
-- `src/markdown-converter.js` — the whole converter: one ES-module `MarkdownConverter` class (default export).
-- `src/markdown-styles.css` — all styling, including the light/dark theme variables.
-- `markdown-converter-showcase.html` — live demo (editor + preview) and the only way to exercise changes.
-- `app/src/assets/fonts/` — fonts (Montserrat, Roboto, League Spartan); `app/src/assets/icons/` — SVG icons used by generated HTML.
+- `app/src/index.ts` — the library's public entry point: `MarkdownConverter` (default and named export), the standalone functions and the types.
+- `app/src/types/` — public types, no code.
+- `app/src/core/` — the engines: block, line and inline parsers, the `#codefs` tokenizer and highlighter, `escapeHtml`, the keyword list and the icon URLs.
+- `app/src/elements/` — one module per markdown construct: how to detect it and how to render it. Inline constructs are in `elements/inline/`.
+- `app/src/markdown-styles.css` — all styling, including the light/dark theme variables.
+- `app/index.html`, `app/src/main.ts`, `app/src/showcase.md`, `app/src/vite-env.d.ts` — the showcase (editor + live preview). Not part of the library.
+- `app/src/assets/fonts/` — fonts (the CSS only uses League Spartan); `app/src/assets/icons/` — SVG icons used by generated HTML.
 
 ## Running / testing
 
-Serve the repo root over HTTP and open `markdown-converter-showcase.html` (ES modules and `fetch` don't work from `file://`). The VS Code Live Server config uses port 5501 (`.vscode/settings.json`). Verification is manual: type Markdown into the showcase textarea and inspect the preview.
+From `app/`: `npm run dev` serves the showcase and opens it; `npm run typecheck` runs `tsc` (type-check only, Vite compiles); `npm run build` type-checks, then builds the showcase into `app/dist/`. Verification is manual: type Markdown into the showcase textarea and inspect the preview.
 
 ## Architecture
 
-`convert(md, path)` is a **single-pass, line-by-line state machine**, not an AST parser. It splits input on `\n` and keeps boolean/accumulator state for the current block (`inCodeBlock`, `inFormattedCode`, `inCalculation`, `inTable`, lists, `pendingSources`). Each line is handled by an if/else chain: custom block delimiters are checked first (`#codefs(lang)`…`#codefe`, `#cal`), then tables, lists, and finally `parseLine` for headings/paragraphs. Adding a new block type means adding a state variable and a branch in that chain, and flushing the state at block end and at end of input.
+`convertMarkdown(md)` (`core/block-parser.ts`) is a **single-pass, line-by-line state machine**, not an AST parser. A `BlockParser` instance holds the state of one conversion as fields (`inCodeBlock`, `inFormattedCode`, `inCalculation`, `inTable`, lists, `pendingSources`). Each line goes through an if/else chain: the delimited blocks are checked first (`#codefs(lang)`…`#codefe`, `#cal`, ``` fences, `#src[]()`), then tables and lists, and finally `parseLine` (`core/line-parser.ts`) for signature tags, headings, blank lines and paragraphs. Adding a block type means a module in `elements/`, a state field and a branch in that chain, and flushing the state at block end and in `closeOpenBlocks`.
 
-Supporting methods:
-- `parseInline` — inline formatting (bold, italic, links, images with the `![Alt](url)(scale)` extension).
-- `colorFormatCode` — hand-rolled syntax highlighter for `#codefs` blocks (escaping happens here, not at accumulation time).
-- `processSignatureBlocks` / `generateSignatureHTML` — turn `#ih/#ib`, `#+h/#+b`, `#wh/#wb`, `#-h/#-b` header/body tags into info/positive/warning/negative message blocks.
-- `generateSourcesHTML` — consecutive `#src[desc](link)` lines are buffered in `pendingSources` and emitted as one collapsible group.
-- Table helpers: `isTableRow`, `isTableSeparator`, `extractTableHeaders`, `parseTableRow`.
+- `MarkdownConverter` (`core/markdown-converter.ts`) wraps it: `convert(md, path)` calls `convertMarkdown`, then keeps `codeBlocks`, `headingCount` and `currentPageIndex` for the host page.
+- `parseInline` (`core/inline-parser.ts`) applies the rules in `elements/inline/` in a fixed order: images before links, bold before italic, inline code last.
+- `#codefs` highlighting: `tokenizeLine` (`core/tokenizer.ts`) classifies each token as a `TokenKind`, and `highlightCode` (`core/highlighter.ts`) maps kinds to `markdown-code-…` classes. Escaping happens there, not when lines are accumulated.
+- Signature blocks (the `#ih/#ib`, `#+h/#+b`, `#wh/#wb`, `#-h/#-b` message blocks and `#bh(id)/#bb` buttons) take two passes, both in `elements/signature.ts`: tag lines become `SIGNATURE_START:type:part:content[:id]` marker lines in the HTML, then `groupSignatureBlocks` merges each run of markers of one type into a block. Fields are split on `:`, so a colon in the content truncates it.
+- Consecutive `#src[desc](link)` lines are buffered in `pendingSources` and emitted as one collapsible group by `renderSources`.
+- Imports name the `.ts` file (`allowImportingTsExtensions`), and `erasableSyntaxOnly` is on: no enums, namespaces or constructor parameter properties.
 
 Details that span files:
-- **Global functions required from the host page** (not defined in the module): `copyCodeBlock(button)` and `toggleSources(id)`. Generated HTML uses inline `onclick=` handlers that call them. The showcase defines both. `copyCodeBlock` looks up the raw code via `converter.codeBlocks[data-code-index]`, which is why `convert` stores plain text in `this.codeBlocks` and resets it on every call.
-- Generated HTML references icons through the module-level `ICONS` map, built with `new URL("./assets/icons/…", import.meta.url)`: paths resolve relative to the module (not the page), and Vite fingerprints or inlines them at build time.
+- **Global functions required from the host page** (not defined in the library; typed by `HostGlobals`): `copyCodeBlock(button)` and `toggleSources(id)`. Generated HTML uses inline `onclick=` handlers that call them. The showcase defines both in `main.ts`. `copyCodeBlock` looks up the raw code via `converter.codeBlocks[data-code-index]`, which is why the conversion stores plain text in `codeBlocks` and replaces it on every call.
+- Generated HTML references icons through the `ICONS` map in `core/icons.ts`, built with `new URL("../assets/icons/…", import.meta.url)`: paths resolve relative to that module (not the page), and Vite fingerprints or inlines them at build time.
 - Empty Markdown lines intentionally render as `<br>`.
-- Constructor takes `flatStructure` (page paths) and optional `contentStructure`; `convert`'s `path` is looked up in `flatStructure` for prev/next navigation. The showcase passes empty arrays and `""`.
+- Constructor takes `flatStructure` (page paths) and optional `contentStructure` (`PageNode[]`); `convert`'s `path` is looked up in `flatStructure` to set `currentPageIndex`. The showcase passes empty arrays and `""`.
 - Dark mode is a `dark-mode` class on `<html>` (`:root.dark-mode` overrides in the CSS), persisted in `localStorage["theme"]` by the host page.
-- Class names in generated HTML are prefixed `markdown-…` and must stay in sync between the JS and CSS.
+- Class names in generated HTML are prefixed `markdown-…` and must stay in sync between the element modules and the CSS.
+- Some v1 quirks are kept on purpose, marked "Kept from v1" in `core/block-parser.ts`. Fixing one changes the output.
 
 ## Docs
 
-`README.md` documents the custom syntax (image scaling, message blocks, `#cal`, `#codefs/#codefe`, `#src[]()`). Update it when adding or changing syntax. Its import example uses stale paths (`./scripts/md-converter.js`, `./styles/…`). The real files are in `src/`, named `markdown-converter.js` and `markdown-styles.css`.
+`README.md` documents the custom syntax (image scaling, message blocks, `#cal`, `#codefs/#codefe`, `#src[]()`). Update it when adding or changing syntax.
 
 ## Rules regarding versioning (git)
 

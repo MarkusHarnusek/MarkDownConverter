@@ -19,22 +19,26 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources. 
 
 ## How to Import and Use
+The converter is written in TypeScript and lives in `app/`. Use it from source with a bundler that compiles TypeScript, such as Vite:
+
 1. Clone the repository to your local machine.
-2. Include the stylesheet and import the script as a module in the `.html` file:
+2. Include the stylesheet in the `.html` file:
     ```html
-    <link rel="stylesheet" href="./styles/markdown-styles.css"/>
-    <script type="module" src="./scripts/md-converter.js"></script>
+    <link rel="stylesheet" href="./app/src/markdown-styles.css"/>
     ```
-3. Import `markdown-converter` in your script:
-    ```javascript
-    import MarkdownConverter from "./md-converter.js";
+3. Import `MarkdownConverter` in your script:
+    ```typescript
+    import MarkdownConverter from "./app/src/index.ts";
     ```
-4. Use the `markdownConverter` function to convert Markdown to HTML:
-   ```javascript
-   const markdownContent = `# Hello World!`;
-   const htmlContent = markdownConverter(markdownContent);
+4. Convert Markdown to HTML:
+   ```typescript
+   const converter = new MarkdownConverter([]);
+   const htmlContent = converter.convert(`# Hello World!`, "");
    document.body.innerHTML = htmlContent;
    ```
+5. Define the two global functions the generated HTML calls: `copyCodeBlock(button)` for the copy button of code blocks, and `toggleSources(id)` for source groups. `app/src/main.ts` defines both.
+
+To see every feature, run `npm install` and then `npm run dev` in `app/`: it opens the showcase, an editor with a live preview.
 
 Note that empty lines will be display as a `<br>` in the html to enhance spacing flexibility.
 
