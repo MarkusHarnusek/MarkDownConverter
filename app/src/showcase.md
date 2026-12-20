@@ -133,8 +133,6 @@ Consecutive `#src[<description>](<link>)` lines are grouped into one collapsible
 #bh(demo-button) Button Heading
 #bb Button blocks have a heading with an ID and a body.
 
-Inline buttons use the `[[Label](id)]` syntax, for example [[Click me](inline-button)].
-
 ---
 
 That's everything. Happy converting!

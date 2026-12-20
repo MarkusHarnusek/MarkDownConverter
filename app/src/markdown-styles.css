@@ -227,26 +227,6 @@ body {
 	color: rgba(44, 98, 245, 0.8);
 }
 
-/* Button-styled Links */
-.markdown-button {
-	display: inline-block;
-	background-color: rgb(44, 98, 245);
-	color: white;
-	padding: 0.5rem 1rem;
-	border-radius: 5px;
-	cursor: pointer;
-	transition: 0.1s;
-	font-family: "league-spartan", Arial, sans-serif;
-	font-weight: 600;
-	text-decoration: none;
-	border: none;
-}
-
-.markdown-button:hover {
-	background-color: rgba(44, 98, 245, 0.8);
-	transform: translateY(-1px);
-}
-
 /* Success/Positive Block */
 .markdown-positive {
 	background-color: var(--md-positive-bg);
