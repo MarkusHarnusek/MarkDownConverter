@@ -27,7 +27,7 @@ export function renderSources(sources: readonly Source[]): string {
 
 	return (
 		`<details class="markdown-sources">` +
-		`<summary class="markdown-sources-summary">Sources <span class="markdown-sources-count">${displayCount}</span></summary>` +
+		`<summary class="markdown-sources-summary"><span class="markdown-sources-label">Sources <span class="markdown-sources-count">${displayCount}</span></span></summary>` +
 		`<ol class="markdown-sources-list">${items.join("")}</ol>` +
 		`</details>`
 	);

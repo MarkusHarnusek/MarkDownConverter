@@ -202,8 +202,13 @@ h6.markdown-heading {
 	text-decoration-thickness: 2px;
 }
 
+/*
+ * The padding is uneven on purpose. The code font's box is centered higher above the baseline
+ * than its lowercase letters, so equal padding leaves the background sitting high. Extra
+ * bottom padding centers it on the text.
+ */
 .markdown-code {
-	padding: 0.125em 0.375em;
+	padding: 0 0.375em 0.1875em;
 	border-radius: var(--md-radius-sm);
 	background-color: var(--md-surface);
 	font-family: var(--md-font-mono);
@@ -483,6 +488,14 @@ h6.markdown-heading {
 .markdown-sources-summary:hover {
 	background-color: var(--md-surface);
 	color: var(--md-text);
+}
+
+/*
+ * A capitalized label looks centered by its capitals, which sit above the center of the font's
+ * box, so the text is nudged down. The chevron is already centered and stays put.
+ */
+.markdown-sources-label {
+	padding-top: 0.14em;
 }
 
 .markdown-sources-count {
