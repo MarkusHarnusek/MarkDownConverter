@@ -1,4 +1,5 @@
 import type { DocumentMeta, MetaIssue } from "./meta.ts";
+import type { BlockIssue, CardSet, Exam, Question, SelfTestHandler } from "./self-test.ts";
 
 /** A page in the hierarchical structure used for sidebar navigation. */
 export interface PageNode {
@@ -22,11 +23,19 @@ export interface ConversionResult {
 	meta: DocumentMeta | null;
 	/** What is wrong with the `#meta` section; empty when nothing is. */
 	metaIssues: MetaIssue[];
+	/** Every question, in document order, indexed by its `data-question-index`. */
+	questions: Question[];
+	/** Every exam, in document order, indexed by its `data-exam-index`. */
+	exams: Exam[];
+	/** Every flash card collection, in document order, indexed by its `data-set-index`. */
+	cardSets: CardSet[];
+	/** What is wrong with the self-testing blocks; empty when nothing is. */
+	issues: BlockIssue[];
 }
 
 /**
  * Global functions the page that shows the HTML must define: the HTML calls them from
- * inline `onclick` handlers. Declare them on `Window` to type your implementation:
+ * inline event handlers. Declare them on `Window` to type your implementation:
  *
  * ```ts
  * declare global { interface Window extends HostGlobals {} }
@@ -40,4 +49,14 @@ export interface HostGlobals {
 	 * `.markdown-formatted-code-copy-label`: it is a live region, so screen readers announce it.
 	 */
 	copyCodeBlock(button: HTMLButtonElement): void | Promise<void>;
+
+	/**
+	 * Runs the questions, exams and flash cards. The library brings the implementation; pass
+	 * callbacks to save what the reader did:
+	 *
+	 * ```ts
+	 * window.selfTest = createSelfTest({ onExamResult: (result) => save(result) });
+	 * ```
+	 */
+	selfTest: SelfTestHandler;
 }

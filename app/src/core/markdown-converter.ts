@@ -1,10 +1,10 @@
-import type { DocumentMeta, MetaIssue, PageNode } from "../types/index.ts";
+import type { BlockIssue, CardSet, DocumentMeta, Exam, MetaIssue, PageNode, Question } from "../types/index.ts";
 import { convertMarkdown } from "./block-parser.ts";
 
 /**
  * Converts markdown to HTML, and keeps what the host page needs afterwards: the meta data, the
- * code of each `#codefs` block for its copy buttons, and where the current page sits in the page
- * structure.
+ * code of each `#codefs` block for its copy buttons, the questions, exams and flash cards, and
+ * where the current page sits in the page structure.
  *
  * The page must define the global functions described by HostGlobals.
  */
@@ -23,6 +23,18 @@ export class MarkdownConverter {
 
 	/** What is wrong with the meta section of the last converted page. */
 	metaIssues: MetaIssue[] = [];
+
+	/** Questions of the last converted page, indexed by their `data-question-index`. */
+	questions: Question[] = [];
+
+	/** Exams of the last converted page, indexed by their `data-exam-index`. */
+	exams: Exam[] = [];
+
+	/** Flash card collections of the last converted page, indexed by their `data-set-index`. */
+	cardSets: CardSet[] = [];
+
+	/** What is wrong with the self-testing blocks of the last converted page. */
+	issues: BlockIssue[] = [];
 
 	/** Every page path, in navigation order. */
 	flatStructure: string[];
@@ -49,12 +61,16 @@ export class MarkdownConverter {
 	convert(md: string, path: string): string {
 		this.currentPageIndex = this.flatStructure.indexOf(path);
 
-		const { html, codeBlocks, headingCount, meta, metaIssues } = convertMarkdown(md);
-		this.codeBlocks = codeBlocks;
-		this.headingCount = headingCount;
-		this.meta = meta;
-		this.metaIssues = metaIssues;
-		return html;
+		const result = convertMarkdown(md);
+		this.codeBlocks = result.codeBlocks;
+		this.headingCount = result.headingCount;
+		this.meta = result.meta;
+		this.metaIssues = result.metaIssues;
+		this.questions = result.questions;
+		this.exams = result.exams;
+		this.cardSets = result.cardSets;
+		this.issues = result.issues;
+		return result.html;
 	}
 
 	/** The display name of the page at `path` in contentStructure, or "Unknown Page". */

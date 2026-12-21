@@ -29,6 +29,7 @@
 			.preview-panel {
 				display: flex;
 				flex-direction: column;
+				min-width: 0;
 				height: 80vh;
 			}
 
@@ -65,17 +66,39 @@
 				outline: 1px solid var(--md-focus);
 			}
 
+			/* As tall as the editor, plus the status line */
+			.preview-panel {
+				height: calc(80vh + 1.75rem);
+			}
+
+			/* The vertical padding is inside, so that the numbers of an exam stick to the very top */
+			#markdown-output > .markdown-body {
+				padding: 1rem 0;
+			}
+
 			#markdown-output {
 				flex: 1;
-				padding: 1rem;
+				padding: 0 1rem;
 				border: 1px solid var(--md-border);
 				border-radius: 5px;
 				background-color: var(--md-bg);
 				overflow-y: auto;
 			}
 
+			/* What the preview reports: a mistake in the source, or a result */
+			#status {
+				height: 1.75rem;
+				padding-top: 0.25rem;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				color: var(--md-text-muted);
+				font-size: var(--md-text-sm);
+			}
+
 			.theme-toggle {
 				position: fixed;
+				z-index: 10;
 				top: 1rem;
 				right: 1rem;
 				padding: 0.5rem 1rem;
@@ -104,6 +127,23 @@
 				outline: 2px solid var(--md-focus);
 				outline-offset: 2px;
 			}
+
+			/* Small screens: the preview first, the editor below it */
+			@media (max-width: 60rem) {
+				body {
+					padding: 1rem;
+				}
+
+				/* Room for the theme button above the first heading */
+				.container {
+					padding-top: 2.5rem;
+					grid-template-columns: minmax(0, 1fr);
+				}
+
+				.preview-panel {
+					order: -1;
+				}
+			}
 		</style>
 	</head>
 	<body>
@@ -120,6 +160,7 @@
 			<div class="preview-panel">
 				<h1>Live Preview</h1>
 				<div id="markdown-output"></div>
+				<output id="status"></output>
 			</div>
 		</div>
 

@@ -1,10 +1,11 @@
 // The showcase page: an editor with a live preview. Not part of the library.
-import MarkdownConverter from "./index.ts";
+import MarkdownConverter, { createSelfTest } from "./index.ts";
 import showcaseMarkdown from "./showcase.mdp?raw";
 
 const converter = new MarkdownConverter([], []);
 const input = requireElement<HTMLTextAreaElement>("markdown-input");
 const output = requireElement<HTMLDivElement>("markdown-output");
+const status = requireElement<HTMLOutputElement>("status");
 const themeToggle = requireElement<HTMLButtonElement>("themeToggle");
 
 function requireElement<T extends HTMLElement>(id: string): T {
@@ -17,6 +18,9 @@ function requireElement<T extends HTMLElement>(id: string): T {
 
 function updatePreview(): void {
 	output.innerHTML = converter.convert(input.value, "");
+	const [issue, ...others] = converter.issues;
+	const more = others.length > 0 ? ` (and ${others.length} more)` : "";
+	status.textContent = issue ? `Line ${issue.line}: ${issue.message}${more}` : "";
 }
 
 function applyTheme(isDark: boolean): void {
@@ -51,6 +55,19 @@ window.copyCodeBlock = async (button) => {
 	}
 	setTimeout(() => showLabel("Copy"), 2000);
 };
+
+// Also called by the generated HTML. A study app would save these results; the showcase shows them.
+window.selfTest = createSelfTest({
+	onAnswer({ questionIndex, score, points }) {
+		status.textContent = `onAnswer: question ${questionIndex}, ${score} of ${points}`;
+	},
+	onExamResult({ examIndex, score, points, percent, passed }) {
+		status.textContent = `onExamResult: exam ${examIndex}, ${score} of ${points}, ${percent}%, ${passed ? "passed" : "not passed"}`;
+	},
+	onCardRated({ setIndex, cardIndex, known }) {
+		status.textContent = `onCardRated: set ${setIndex}, card ${cardIndex}, ${known ? "known" : "to repeat"}`;
+	},
+});
 
 themeToggle.addEventListener("click", () => {
 	const isDark = !document.documentElement.classList.contains("dark-mode");

@@ -50,13 +50,15 @@
 
 	--md-radius-sm: 4px;
 	--md-radius: 6px;
+	--md-radius-lg: 10px; /* Flash cards, and the frame of questions and exams */
 	--md-border-width: 1px;
 	--md-accent-width: 3px; /* The colored edge of message blocks */
 	--md-tap-target: 2.75rem; /* Minimum size of controls on touch screens */
 
-	/* Motion: one speed and one curve for hover, press and focus; a slower one for reveals */
+	/* Motion: one curve; one speed for hover, press and focus, a slower one for reveals and moves, and one for turning a card */
 	--md-duration: 150ms;
 	--md-duration-slow: 250ms;
+	--md-duration-slower: 450ms;
 	--md-ease: cubic-bezier(0.2, 0, 0, 1); /* Quick start, soft landing */
 	--md-press-scale: 0.97;
 
@@ -150,6 +152,7 @@
 	:root {
 		--md-duration: 0ms;
 		--md-duration-slow: 0ms;
+		--md-duration-slower: 0ms;
 		--md-press-scale: 1;
 	}
 }
@@ -169,16 +172,17 @@
  *  - A heading has --md-gap-heading above it, and sits --md-gap above what it introduces,
  *    with or without a blank line after it.
  *  - Consecutive lines of text stay together, like the lines of one paragraph.
+ * The same holds for the markdown inside a question, an exam or a card (.markdown-flow).
  */
-.markdown-body > :not(br) + :not(br) {
+:is(.markdown-body, .markdown-flow) > :not(br) + :not(br) {
 	margin-top: var(--md-gap);
 }
 
-.markdown-body > .markdown-paragraph + .markdown-paragraph {
+:is(.markdown-body, .markdown-flow) > .markdown-paragraph + .markdown-paragraph {
 	margin-top: 0;
 }
 
-.markdown-body > .markdown-heading {
+:is(.markdown-body, .markdown-flow) > .markdown-heading {
 	margin-top: var(--md-gap-heading);
 }
 
@@ -186,11 +190,11 @@
  * Pulls the content up by what the blank line adds beyond --md-gap. Not for a heading that
  * introduces another heading. Without :has(), a heading just sits further above its content.
  */
-.markdown-body > .markdown-heading:has(+ br + :not(.markdown-heading)) {
+:is(.markdown-body, .markdown-flow) > .markdown-heading:has(+ br + :not(.markdown-heading)) {
 	margin-bottom: calc(var(--md-gap) - var(--md-blank-line));
 }
 
-.markdown-body > :first-child {
+:is(.markdown-body, .markdown-flow) > :first-child {
 	margin-top: 0;
 }
 
@@ -514,13 +518,14 @@ h6.markdown-heading {
 	margin: 0;
 }
 
-/* === Sources (#src) === */
+/* === Collapsible content: sources (#src), and hints, answers and solutions === */
 .markdown-sources {
 	width: fit-content;
 	max-width: 100%;
 }
 
-.markdown-sources-summary {
+.markdown-sources-summary,
+.markdown-disclosure-summary {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--md-space-2);
@@ -540,13 +545,15 @@ h6.markdown-heading {
 		transform var(--md-duration) var(--md-ease);
 }
 
-.markdown-sources-summary::-webkit-details-marker {
+.markdown-sources-summary::-webkit-details-marker,
+.markdown-disclosure-summary::-webkit-details-marker {
 	display: none;
 }
 
 /* A chevron that points right when closed and down when open. Both states use the same
    function list (translate, rotate), so the turn between them interpolates cleanly. */
-.markdown-sources-summary::before {
+.markdown-sources-summary::before,
+.markdown-disclosure-summary::before {
 	content: "";
 	width: 0.4em;
 	height: 0.4em;
@@ -556,29 +563,34 @@ h6.markdown-heading {
 	transition: transform var(--md-duration-slow) var(--md-ease);
 }
 
-.markdown-sources[open] > .markdown-sources-summary::before {
+.markdown-sources[open] > .markdown-sources-summary::before,
+.markdown-disclosure[open] > .markdown-disclosure-summary::before {
 	transform: translate(0, -0.1em) rotate(45deg);
 }
 
-.markdown-sources-summary:hover {
+.markdown-sources-summary:hover,
+.markdown-disclosure-summary:hover {
 	background-color: var(--md-surface);
 	color: var(--md-text);
 }
 
-.markdown-sources-summary:active {
+.markdown-sources-summary:active,
+.markdown-disclosure-summary:active {
 	transform: scale(var(--md-press-scale));
 }
 
 /*
- * The list slides open and fades in. This needs ::details-content and interpolate-size; where
- * they are missing, the list simply appears. The list's top spacing is padding, not margin, so
+ * The content slides open and fades in. This needs ::details-content and interpolate-size; where
+ * they are missing, it simply appears. Its top spacing is padding, not margin, so
  * it does not collapse out of the clipped box. The clip margin keeps focus rings from being cut.
  */
-.markdown-sources {
+.markdown-sources,
+.markdown-disclosure {
 	interpolate-size: allow-keywords;
 }
 
-.markdown-sources::details-content {
+.markdown-sources::details-content,
+.markdown-disclosure::details-content {
 	block-size: 0;
 	overflow: clip;
 	overflow-clip-margin: 4px;
@@ -589,7 +601,8 @@ h6.markdown-heading {
 		content-visibility var(--md-duration-slow) allow-discrete;
 }
 
-.markdown-sources[open]::details-content {
+.markdown-sources[open]::details-content,
+.markdown-disclosure[open]::details-content {
 	block-size: auto;
 	opacity: 1;
 }
@@ -598,8 +611,13 @@ h6.markdown-heading {
  * A capitalized label looks centered by its capitals, which sit above the center of the font's
  * box, so the text is nudged down. The chevron is already centered and stays put.
  */
-.markdown-sources-label {
+.markdown-sources-label,
+.markdown-disclosure-label {
 	padding-top: 0.14em;
+}
+
+.markdown-disclosure-content {
+	padding: var(--md-space-3) 0 var(--md-space-1);
 }
 
 .markdown-sources-count {
@@ -626,6 +644,1379 @@ h6.markdown-heading {
 	font-variant-numeric: tabular-nums;
 }
 
+/*
+ * === Self-testing ===
+ * Questions, exams and flash cards. They are drawn in the text color; the message colors only
+ * appear with a result, so a mark always stands out. runtime/ sets the data attributes.
+ */
+.markdown-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.markdown-body [hidden] {
+	display: none;
+}
+
+.markdown-body [data-mark="right"],
+.markdown-body [data-mark="missed"],
+.markdown-body [data-tone="right"],
+.markdown-body [data-tone="missed"],
+.markdown-body [data-state="right"] {
+	--md-tone: var(--md-positive);
+}
+
+.markdown-body [data-mark="wrong"],
+.markdown-body [data-tone="wrong"],
+.markdown-body [data-state="wrong"] {
+	--md-tone: var(--md-negative);
+}
+
+.markdown-body [data-state="partly"] {
+	--md-tone: var(--md-warning);
+}
+
+.markdown-body [data-state="ungraded"] {
+	--md-tone: var(--md-info);
+}
+
+/* Content that opens after an answer. Like the sources, it slides open where the browser can. */
+.markdown-reveal {
+	overflow: clip;
+	overflow-clip-margin: 4px;
+	interpolate-size: allow-keywords;
+	transition:
+		height var(--md-duration-slow) var(--md-ease),
+		opacity var(--md-duration-slow) var(--md-ease),
+		display var(--md-duration-slow) allow-discrete;
+}
+
+.markdown-reveal[hidden] {
+	height: 0;
+	opacity: 0;
+}
+
+@starting-style {
+	.markdown-reveal:not([hidden]) {
+		height: 0;
+		opacity: 0;
+	}
+}
+
+/* --- Buttons --- */
+.markdown-button {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.25rem;
+	padding: 0.14em var(--md-space-4) 0; /* Centers the capital, like .markdown-disclosure-label */
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	background-color: transparent;
+	color: var(--md-text);
+	font: inherit;
+	font-size: var(--md-text-sm);
+	font-weight: 500;
+	line-height: var(--md-line-height-tight);
+	cursor: pointer;
+	user-select: none;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease),
+		color var(--md-duration) var(--md-ease),
+		opacity var(--md-duration) var(--md-ease),
+		transform var(--md-duration) var(--md-ease);
+}
+
+.markdown-button:hover {
+	background-color: var(--md-surface-hover);
+}
+
+.markdown-button:active {
+	transform: scale(var(--md-press-scale));
+}
+
+.markdown-button-primary,
+.markdown-button[aria-pressed="true"]:not(.markdown-button-icon) {
+	border-color: var(--md-text);
+	background-color: var(--md-text);
+	color: var(--md-bg);
+	font-weight: 600;
+}
+
+.markdown-button-primary:hover,
+.markdown-button[aria-pressed="true"]:not(.markdown-button-icon):hover {
+	background-color: color-mix(in srgb, var(--md-text) 85%, var(--md-bg));
+}
+
+.markdown-button-icon {
+	min-width: 2.25rem;
+	padding: 0;
+	border-color: transparent;
+	color: var(--md-text-muted);
+	font-size: var(--md-text-md);
+}
+
+.markdown-button-icon:hover {
+	color: var(--md-text);
+}
+
+.markdown-button-icon[aria-pressed="true"] {
+	background-color: var(--md-surface-hover);
+	color: var(--md-text);
+}
+
+.markdown-button:disabled {
+	opacity: 0.4;
+	cursor: default;
+	pointer-events: none;
+}
+
+/* --- Blanks in text: {{answer}} --- */
+.markdown-blank {
+	display: inline;
+	padding: 0 0.375em;
+	border: 0;
+	border-bottom: 1.5px dashed var(--md-text-muted);
+	border-radius: var(--md-radius-sm) var(--md-radius-sm) 0 0;
+	background-color: var(--md-surface-hover);
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	cursor: pointer;
+	transition:
+		background-color var(--md-duration-slow) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease);
+}
+
+.markdown-blank:hover {
+	border-color: var(--md-text);
+}
+
+.markdown-blank[aria-expanded="true"] {
+	border-bottom-style: solid;
+	background-color: transparent;
+}
+
+.markdown-blank-answer {
+	opacity: 0;
+	transition: opacity var(--md-duration-slow) var(--md-ease);
+}
+
+.markdown-blank[aria-expanded="true"] > .markdown-blank-answer {
+	opacity: 1;
+}
+
+/* --- Text fields --- */
+.markdown-input {
+	width: calc(var(--md-input-width, 20ch) + 1.5em);
+	max-width: 100%;
+	min-height: 2.25rem;
+	padding: 0.14em var(--md-space-3) 0;
+	border: var(--md-border-width) solid var(--md-text-muted);
+	border-radius: var(--md-radius);
+	background-color: transparent;
+	color: var(--md-text);
+	font: inherit;
+	line-height: var(--md-line-height-tight);
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease),
+		color var(--md-duration) var(--md-ease);
+}
+
+.markdown-input::placeholder {
+	color: var(--md-text-muted);
+	opacity: 1;
+}
+
+.markdown-input:hover:enabled {
+	border-color: var(--md-text);
+}
+
+.markdown-body .markdown-input:focus-visible {
+	border-color: var(--md-focus);
+	outline-width: 1px;
+	outline-offset: 0;
+}
+
+.markdown-input:disabled {
+	border-color: var(--md-border);
+	opacity: 1;
+	-webkit-text-fill-color: currentColor;
+}
+
+.markdown-input[data-mark] {
+	border-color: var(--md-tone);
+	background-color: color-mix(in srgb, var(--md-tone) var(--md-tint), transparent);
+	color: var(--md-tone);
+}
+
+/* A blank in a question sits in its line of text, or of code. */
+.markdown-blank-input {
+	min-height: 0;
+	height: 1.55em;
+	padding: 0.14em 0.375em 0;
+	border-width: 0 0 1.5px;
+	border-radius: var(--md-radius-sm) var(--md-radius-sm) 0 0;
+	background-color: var(--md-surface-hover);
+	vertical-align: baseline;
+}
+
+.markdown-formatted-code .markdown-blank-input,
+.markdown-code-block .markdown-blank-input,
+.markdown-calculation .markdown-blank-input {
+	height: 1.4em;
+	padding-top: 0;
+}
+
+.markdown-open-input {
+	display: block;
+	width: 100%;
+	min-height: 5.5rem;
+	max-height: 24rem;
+	padding: var(--md-space-2) var(--md-space-3);
+	line-height: var(--md-line-height);
+	field-sizing: content;
+	resize: vertical;
+}
+
+/* --- Marks --- */
+.markdown-mark {
+	display: inline-flex;
+	flex: none;
+	margin-left: auto;
+	color: var(--md-tone);
+	font-size: 1.125em;
+	transition:
+		opacity var(--md-duration-slow) var(--md-ease),
+		transform var(--md-duration-slow) var(--md-ease);
+}
+
+@starting-style {
+	.markdown-mark,
+	.markdown-correction {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+
+.markdown-input + .markdown-mark {
+	margin-left: 0.375em;
+	vertical-align: -0.16em;
+}
+
+.markdown-correction {
+	display: inline-block;
+	margin-left: 0.375em;
+	color: var(--md-positive);
+	font-weight: 600;
+	transition:
+		opacity var(--md-duration-slow) var(--md-ease),
+		transform var(--md-duration-slow) var(--md-ease);
+}
+
+/* --- Questions --- */
+.markdown-question {
+	container-type: inline-size;
+	scroll-margin-top: var(--md-space-4);
+}
+
+.markdown-question:not([data-in-exam]) {
+	padding: var(--md-space-4);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius-lg);
+}
+
+/* .markdown-reveal brings its own space inside, so that it opens from nothing. */
+.markdown-question > * + :not(.markdown-reveal) {
+	margin-top: var(--md-space-4);
+}
+
+.markdown-question-header {
+	display: flex;
+	align-items: baseline;
+	gap: var(--md-space-2);
+}
+
+.markdown-question-prompt {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-weight: 600;
+}
+
+.markdown-question-number {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-question-number::after {
+	content: ".";
+}
+
+.markdown-question-points {
+	flex: none;
+	margin-left: auto;
+	padding-left: var(--md-space-2);
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-question[data-result="right"] .markdown-question-points {
+	color: var(--md-positive);
+}
+
+.markdown-question[data-result="partly"] .markdown-question-points {
+	color: var(--md-warning);
+}
+
+.markdown-question[data-result="wrong"] .markdown-question-points {
+	color: var(--md-negative);
+}
+
+.markdown-part-note {
+	margin: 0 0 var(--md-space-2);
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+}
+
+.markdown-question-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--md-space-2);
+}
+
+.markdown-question-status,
+.markdown-exam-status {
+	margin: 0 var(--md-space-1);
+	padding-top: 0.14em;
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+}
+
+.markdown-question-after {
+	display: grid;
+	gap: var(--md-space-3);
+	padding-top: var(--md-space-4);
+}
+
+.markdown-explanation,
+.markdown-model-answer {
+	min-width: 0;
+	padding: var(--md-space-3) var(--md-space-4);
+	border-radius: var(--md-radius);
+	background-color: var(--md-surface);
+}
+
+.markdown-explanation :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code),
+.markdown-model-answer :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code) {
+	background-color: var(--md-bg);
+}
+
+.markdown-answer .markdown-explanation {
+	margin-top: var(--md-space-3);
+}
+
+.markdown-hints,
+.markdown-steps {
+	display: grid;
+	gap: var(--md-space-2);
+}
+
+/* One at a time: the next hint or step is offered once this one is open. */
+.markdown-chained:not([open]) ~ .markdown-chained {
+	display: none;
+}
+
+.markdown-chained {
+	transition: opacity var(--md-duration-slow) var(--md-ease);
+}
+
+@starting-style {
+	.markdown-chained {
+		opacity: 0;
+	}
+}
+
+.markdown-grade {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--md-space-2);
+}
+
+.markdown-grade-label {
+	margin-right: var(--md-space-2);
+	padding-top: 0.14em;
+	font-weight: 600;
+}
+
+/* --- #mc --- */
+.markdown-choice {
+	display: grid;
+	gap: var(--md-space-2);
+}
+
+.markdown-choice > .markdown-part-note {
+	margin: 0;
+}
+
+.markdown-option {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--md-space-3);
+	padding: var(--md-space-2) var(--md-space-3);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	cursor: pointer;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease),
+		transform var(--md-duration) var(--md-ease);
+}
+
+.markdown-option:hover {
+	background-color: var(--md-surface);
+}
+
+.markdown-option:active {
+	transform: scale(calc((1 + var(--md-press-scale)) / 2)); /* Wide, so it moves less */
+}
+
+.markdown-option:has(:checked) {
+	border-color: var(--md-text);
+	background-color: var(--md-surface);
+}
+
+.markdown-option:has(:focus-visible) {
+	outline: 2px solid var(--md-focus);
+	outline-offset: 2px;
+}
+
+.markdown-option-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.markdown-option-input {
+	display: grid;
+	flex: none;
+	place-content: center;
+	width: 1.125rem;
+	height: 1.125rem;
+	margin: calc((var(--md-line-height) * 1em - 1.125rem) / 2) 0 0;
+	border: 1.5px solid var(--md-text-muted);
+	border-radius: var(--md-radius-sm);
+	background: none;
+	color: inherit;
+	font: inherit;
+	appearance: none;
+	cursor: inherit;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease);
+}
+
+.markdown-body .markdown-option-input:focus-visible {
+	outline: none; /* The whole option has the ring */
+}
+
+.markdown-option-input::before {
+	content: "";
+	transform: scale(0);
+	transition: transform var(--md-duration) var(--md-ease);
+}
+
+.markdown-option-input:checked {
+	border-color: var(--md-text);
+	background-color: var(--md-text);
+}
+
+.markdown-option-input[type="radio"],
+.markdown-option-input[type="radio"]::before {
+	border-radius: 50%;
+}
+
+.markdown-option-input[type="radio"]::before {
+	width: 0.4375rem;
+	height: 0.4375rem;
+	background-color: var(--md-bg);
+}
+
+.markdown-option-input[type="radio"]:checked::before {
+	transform: scale(1);
+}
+
+.markdown-option-input[type="checkbox"]::before {
+	width: 0.3125rem;
+	height: 0.5625rem;
+	margin-top: -0.125rem;
+	border: solid var(--md-bg);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg) scale(0);
+}
+
+.markdown-option-input[type="checkbox"]:checked::before {
+	transform: rotate(45deg) scale(1);
+}
+
+.markdown-question[data-locked] :is(.markdown-option, .markdown-toggle-option, .markdown-match-item, .markdown-order-item) {
+	cursor: default;
+	transform: none;
+}
+
+.markdown-question[data-locked] .markdown-option:not([data-mark]) {
+	background-color: transparent;
+}
+
+.markdown-option[data-mark],
+.markdown-match-item[data-mark],
+.markdown-order-item[data-mark] {
+	border-color: var(--md-tone);
+	background-color: color-mix(in srgb, var(--md-tone) var(--md-tint), transparent);
+}
+
+.markdown-option[data-mark="missed"] {
+	border-style: dashed;
+	background-color: transparent;
+}
+
+.markdown-option > .markdown-mark,
+.markdown-order-item > .markdown-mark {
+	margin-top: calc((var(--md-line-height) * 1em / 1.125 - 1em) / 2);
+}
+
+/* --- #tf --- */
+.markdown-statement {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--md-space-2) var(--md-space-3);
+}
+
+.markdown-statement + .markdown-statement {
+	margin-top: var(--md-space-3);
+	padding-top: var(--md-space-3);
+	border-top: var(--md-border-width) solid var(--md-border);
+}
+
+.markdown-statement-text {
+	flex: 1 1 14rem;
+	min-width: 0;
+}
+
+.markdown-statement > .markdown-mark {
+	margin-left: 0;
+}
+
+/* The filled half slides to the choice. */
+.markdown-toggle {
+	position: relative;
+	display: grid;
+	flex: none;
+	grid-template-columns: 1fr 1fr;
+	border: var(--md-border-width) solid var(--md-text-muted);
+	border-radius: var(--md-radius);
+	font-size: var(--md-text-sm);
+	font-weight: 500;
+}
+
+.markdown-toggle::before {
+	content: "";
+	position: absolute;
+	inset: -1px 50% -1px -1px;
+	border-radius: var(--md-radius);
+	background-color: var(--md-text);
+	opacity: 0;
+	transition:
+		opacity var(--md-duration) var(--md-ease),
+		transform var(--md-duration-slow) var(--md-ease);
+}
+
+.markdown-toggle:has(:checked)::before {
+	opacity: 1;
+}
+
+.markdown-toggle:has([value="false"]:checked)::before {
+	transform: translateX(100%);
+}
+
+.markdown-toggle-option {
+	position: relative;
+	display: grid;
+	place-items: center;
+	min-height: 2rem;
+	padding: 0.14em var(--md-space-4) 0;
+	border-radius: var(--md-radius);
+	cursor: pointer;
+	transition: color var(--md-duration) var(--md-ease);
+}
+
+.markdown-toggle-option:has(:checked) {
+	color: var(--md-bg);
+}
+
+.markdown-toggle-option:has(:focus-visible) {
+	outline: 2px solid var(--md-focus);
+	outline-offset: 2px;
+}
+
+.markdown-toggle-input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: inherit;
+}
+
+.markdown-statement[data-mark] .markdown-toggle {
+	border-color: var(--md-tone);
+}
+
+.markdown-statement[data-mark] .markdown-toggle::before {
+	background-color: var(--md-tone);
+}
+
+.markdown-toggle-option[data-mark="missed"] {
+	color: var(--md-positive);
+	font-weight: 700;
+}
+
+/* --- #input --- */
+.markdown-inputs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--md-space-2) var(--md-space-6);
+}
+
+.markdown-input-field {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+}
+
+.markdown-input-unit {
+	order: 1; /* Before the marks, which are added next to the field */
+	margin-left: var(--md-space-2);
+}
+
+.markdown-input-field > :is(.markdown-mark, .markdown-correction) {
+	order: 2;
+}
+
+/* --- #match --- */
+.markdown-match-columns {
+	display: grid;
+	grid-template-columns: 2fr 3fr;
+	gap: var(--md-space-3);
+}
+
+.markdown-match-list {
+	display: grid;
+	align-content: start;
+	gap: var(--md-space-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.markdown-match-item {
+	display: flex;
+	align-items: center;
+	gap: var(--md-space-2);
+	width: 100%;
+	min-height: 2.75rem;
+	padding: var(--md-space-2);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	background-color: transparent;
+	color: var(--md-text);
+	font: inherit;
+	line-height: var(--md-line-height-tight);
+	text-align: left;
+	cursor: pointer;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease),
+		box-shadow var(--md-duration) var(--md-ease),
+		transform var(--md-duration) var(--md-ease);
+}
+
+.markdown-match-item:hover:enabled {
+	background-color: var(--md-surface);
+}
+
+.markdown-match-item:active:enabled {
+	transform: scale(var(--md-press-scale));
+}
+
+.markdown-match-item[aria-pressed="true"] {
+	border-color: var(--md-text);
+	background-color: var(--md-surface);
+	box-shadow: inset 0 0 0 1px var(--md-text);
+}
+
+.markdown-match-letter {
+	display: grid;
+	flex: none;
+	place-items: center;
+	min-width: 1.625rem;
+	height: 1.625rem;
+	padding: 0.14em 0.25rem 0;
+	border: var(--md-border-width) solid var(--md-text-muted);
+	border-radius: var(--md-radius-sm);
+	font-size: var(--md-text-sm);
+	font-weight: 600;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease),
+		color var(--md-duration) var(--md-ease);
+}
+
+.markdown-match-letter[data-letter-slot]:empty {
+	border-style: dashed;
+}
+
+.markdown-match-letter[data-letter-slot]:not(:empty),
+.markdown-match-item[data-used] > .markdown-match-letter {
+	border-color: var(--md-text);
+	background-color: var(--md-text);
+	color: var(--md-bg);
+}
+
+.markdown-match-item[data-mark] > .markdown-match-letter:not(:empty) {
+	border-color: var(--md-tone);
+	background-color: var(--md-tone);
+}
+
+.markdown-match-text {
+	flex: 1;
+	min-width: 0;
+	padding-top: 0.14em;
+	overflow-wrap: anywhere;
+}
+
+.markdown-match-item > .markdown-correction {
+	margin: 0;
+	padding-top: 0.14em;
+}
+
+@container (max-width: 26rem) {
+	.markdown-match-columns {
+		grid-template-columns: 1fr;
+		gap: var(--md-space-4);
+	}
+}
+
+/* --- #order --- */
+.markdown-order-list {
+	display: grid;
+	gap: var(--md-space-2);
+	margin: 0;
+	padding: 0;
+	counter-reset: markdown-step;
+	list-style: none;
+}
+
+.markdown-order-item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--md-space-2);
+	padding: var(--md-space-1) var(--md-space-1) var(--md-space-1) var(--md-space-2);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	background-color: var(--md-bg);
+	counter-increment: markdown-step;
+	cursor: grab;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		border-color var(--md-duration) var(--md-ease),
+		box-shadow var(--md-duration) var(--md-ease);
+}
+
+.markdown-order-item:hover {
+	border-color: var(--md-text-muted);
+}
+
+.markdown-order-item[data-dragging] {
+	z-index: 1;
+	border-color: var(--md-text);
+	box-shadow: 0 6px 16px rgb(0 0 0 / 0.16);
+	cursor: grabbing;
+	user-select: none;
+}
+
+.markdown-order-item[data-mark] {
+	background-color: color-mix(in srgb, var(--md-tone) var(--md-tint), var(--md-bg));
+}
+
+.markdown-order-grip {
+	display: inline-flex;
+	color: var(--md-text-muted);
+	touch-action: none;
+}
+
+.markdown-order-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.markdown-order-text::before {
+	content: counter(markdown-step) ". ";
+	color: var(--md-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-order-controls {
+	display: inline-flex;
+	flex: none;
+}
+
+.markdown-order-item:first-child .markdown-button:first-child,
+.markdown-order-item:last-child .markdown-button:last-child {
+	opacity: 0.4;
+}
+
+.markdown-question[data-locked] :is(.markdown-order-controls, .markdown-order-grip) {
+	display: none;
+}
+
+.markdown-question[data-locked] .markdown-order-item {
+	min-height: 2.75rem;
+	padding-right: var(--md-space-3);
+}
+
+.markdown-order-item > .markdown-mark {
+	margin-top: 0;
+}
+
+/* --- #label --- */
+.markdown-labels-figure {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+	margin: 0 auto;
+}
+
+.markdown-labels-figure > .markdown-image {
+	display: block;
+}
+
+.markdown-pin,
+.markdown-label-number {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.625rem;
+	height: 1.625rem;
+	padding-top: 0.14em;
+	border-radius: 50%;
+	background-color: var(--md-text);
+	color: var(--md-bg);
+	font-size: var(--md-text-xs);
+	font-weight: 600;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-pin {
+	position: absolute;
+	box-shadow: 0 0 0 2px var(--md-bg);
+	cursor: pointer;
+	transform: translate(-50%, -50%);
+	transition: transform var(--md-duration) var(--md-ease);
+}
+
+.markdown-pin:hover {
+	transform: translate(-50%, -50%) scale(1.12);
+}
+
+.markdown-labels-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: var(--md-space-2) var(--md-space-4);
+	margin: var(--md-space-4) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.markdown-label-field {
+	display: flex;
+	align-items: center;
+	gap: var(--md-space-2);
+}
+
+.markdown-label-field > .markdown-input {
+	flex: 1;
+	width: 0;
+	min-width: 6rem;
+}
+
+.markdown-label-field > :is(.markdown-mark, .markdown-correction) {
+	margin-left: 0;
+}
+
+/* --- Exams --- */
+.markdown-exam {
+	padding: var(--md-space-6);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius-lg);
+	scroll-margin-top: var(--md-space-4);
+}
+
+.markdown-exam-title {
+	margin: 0;
+	font-size: var(--md-heading-4);
+	font-weight: 700;
+	line-height: var(--md-line-height-tight);
+}
+
+.markdown-exam-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--md-space-6);
+	margin: var(--md-space-1) 0 0;
+	padding: 0;
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+	list-style: none;
+}
+
+/* Stays in view, so any question is one step away. */
+.markdown-exam-nav {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	margin-top: var(--md-space-3);
+	padding: var(--md-space-2) 0;
+	border-bottom: var(--md-border-width) solid var(--md-border);
+	background-color: var(--md-bg);
+}
+
+.markdown-exam-numbers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--md-space-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.markdown-exam-numbers .markdown-button {
+	min-width: 2rem;
+	min-height: 2rem;
+	padding: 0.14em var(--md-space-1) 0;
+	border-color: var(--md-border);
+	font-size: var(--md-text-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-exam-numbers [data-state="answered"] {
+	border-color: var(--md-text-muted);
+	background-color: var(--md-surface-hover);
+	color: var(--md-text);
+}
+
+.markdown-exam-numbers :is([data-state="right"], [data-state="partly"], [data-state="wrong"], [data-state="ungraded"]) {
+	border-color: var(--md-tone);
+	background-color: color-mix(in srgb, var(--md-tone) var(--md-tint), transparent);
+	color: var(--md-tone);
+}
+
+.markdown-exam-numbers [aria-current="true"] {
+	border-color: var(--md-text);
+	box-shadow: inset 0 0 0 1px var(--md-text);
+	color: var(--md-text);
+}
+
+.markdown-exam-page {
+	padding-top: var(--md-space-6);
+}
+
+.markdown-exam-page > .markdown-flow {
+	margin-bottom: var(--md-space-4);
+}
+
+.markdown-exam:not([data-paged]) > .markdown-exam-page + .markdown-exam-page {
+	margin-top: var(--md-space-6);
+	border-top: var(--md-border-width) solid var(--md-border);
+}
+
+.markdown-exam .markdown-question {
+	scroll-margin-top: 4.25rem; /* Below the numbers, which cover the line above the question */
+	border-radius: var(--md-radius);
+}
+
+.markdown-exam-page + .markdown-flow {
+	margin-top: var(--md-space-6);
+}
+
+.markdown-exam-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--md-space-2);
+	margin-top: var(--md-space-6);
+	padding-top: var(--md-space-4);
+	border-top: var(--md-border-width) solid var(--md-border);
+}
+
+.markdown-exam[data-finished]:not([data-paged]) > .markdown-exam-footer {
+	display: none;
+}
+
+.markdown-exam-status {
+	margin-left: 0;
+}
+
+.markdown-exam-footer-actions,
+.markdown-exam-result-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--md-space-2);
+	margin-left: auto;
+}
+
+.markdown-exam-result {
+	--md-tone: var(--md-info);
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: var(--md-space-3) var(--md-space-4);
+	margin-top: var(--md-space-4);
+	padding: var(--md-space-4);
+	border-radius: var(--md-radius);
+	background-color: var(--md-surface);
+}
+
+[data-passed="true"] > .markdown-exam-result {
+	--md-tone: var(--md-positive);
+}
+
+[data-passed="false"] > .markdown-exam-result {
+	--md-tone: var(--md-negative);
+}
+
+.markdown-exam-percent {
+	margin: 0;
+	padding-top: 0.1em;
+	font-size: var(--md-heading-1);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+	line-height: 1;
+}
+
+.markdown-exam-verdict > * {
+	margin: 0;
+	line-height: var(--md-line-height-tight);
+}
+
+.markdown-exam-outcome {
+	color: var(--md-tone);
+	font-weight: 700;
+}
+
+.markdown-exam-score {
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+}
+
+/* The score fills up towards the mark where passing starts. */
+.markdown-exam-bar {
+	position: relative;
+	grid-column: 1 / -1;
+	grid-row: 2;
+	height: 0.5rem;
+	border-radius: 0.25rem;
+	background-color: var(--md-border);
+}
+
+.markdown-exam-bar::after {
+	content: "";
+	position: absolute;
+	top: -0.25rem;
+	bottom: -0.25rem;
+	left: clamp(0px, var(--md-pass) - 1px, 100% - 2px);
+	width: 2px;
+	background-color: var(--md-text);
+}
+
+.markdown-exam-bar-fill {
+	display: block;
+	width: var(--md-score, 0%);
+	height: 100%;
+	border-radius: inherit;
+	background-color: var(--md-tone);
+	transition:
+		width var(--md-duration-slower) var(--md-ease),
+		background-color var(--md-duration-slow) var(--md-ease);
+}
+
+@starting-style {
+	.markdown-exam-bar-fill {
+		width: 0;
+	}
+}
+
+/* --- Flash cards --- */
+/* A card that leaves must not make the page scroll sideways. The padding keeps focus rings whole. */
+.markdown-deck {
+	margin-inline: -4px;
+	padding-inline: 4px;
+	overflow-x: clip;
+}
+
+.markdown-deck-header {
+	display: flex;
+	align-items: center;
+	gap: var(--md-space-1);
+	min-height: 2.25rem;
+	margin-bottom: var(--md-space-2);
+}
+
+.markdown-deck-title {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	padding-top: 0.14em;
+	font-size: var(--md-heading-6);
+	font-weight: 600;
+	line-height: var(--md-line-height-tight);
+}
+
+.markdown-deck-count {
+	margin: 0 var(--md-space-2) 0 0;
+	padding-top: 0.14em;
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-deck-count:first-child {
+	margin-right: auto;
+}
+
+/* One segment per card, colored as it is rated. */
+.markdown-deck-progress {
+	display: flex;
+	gap: 3px;
+	margin-bottom: var(--md-space-3);
+}
+
+.markdown-deck-progress > span {
+	flex: 1;
+	min-width: 1px;
+	height: 4px;
+	border-radius: 2px;
+	background-color: var(--md-border);
+	transition: background-color var(--md-duration-slow) var(--md-ease);
+}
+
+.markdown-deck-progress > [data-rated="known"] {
+	background-color: var(--md-positive);
+}
+
+.markdown-deck-progress > [data-rated="repeat"] {
+	background-color: var(--md-warning);
+}
+
+.markdown-deck-progress > [data-current] {
+	background-color: var(--md-text);
+}
+
+/* The cards still to come lie under the current one. */
+.markdown-deck-stage {
+	display: grid;
+	min-height: 15rem;
+	margin-bottom: var(--md-space-6);
+	isolation: isolate;
+}
+
+.markdown-deck-stage > *,
+.markdown-deck-stage::before,
+.markdown-deck-stage::after {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+
+.markdown-deck-stage::before,
+.markdown-deck-stage::after {
+	content: "";
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius-lg);
+	background-color: var(--md-surface);
+	opacity: 0;
+	transform-origin: bottom;
+	transition:
+		opacity var(--md-duration-slow) var(--md-ease),
+		transform var(--md-duration-slow) var(--md-ease);
+}
+
+.markdown-deck-stage::before {
+	z-index: -2;
+}
+
+.markdown-deck-stage::after {
+	z-index: -1;
+}
+
+.markdown-deck:is([data-remaining="1"], [data-remaining="2"]) > .markdown-deck-stage::after {
+	opacity: 1;
+	transform: translateY(6px) scale(0.97);
+}
+
+.markdown-deck[data-remaining="2"] > .markdown-deck-stage::before {
+	opacity: 1;
+	transform: translateY(12px) scale(0.94);
+}
+
+.markdown-card {
+	z-index: 1;
+	perspective: 80rem;
+	visibility: hidden;
+	cursor: pointer;
+}
+
+.markdown-card[data-current] {
+	visibility: visible;
+}
+
+.markdown-card-inner {
+	display: grid;
+	height: 100%;
+	transform-style: preserve-3d;
+	transition: transform var(--md-duration-slower) var(--md-ease);
+}
+
+.markdown-card[data-flipped] > .markdown-card-inner {
+	transform: rotateY(180deg);
+}
+
+.markdown-card-face {
+	display: grid;
+	grid-area: 1 / 1;
+	align-items: center;
+	min-width: 0;
+	padding: var(--md-space-6);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius-lg);
+	background-color: var(--md-surface);
+	text-align: center;
+	backface-visibility: hidden;
+	transition: border-color var(--md-duration) var(--md-ease);
+}
+
+.markdown-card:hover .markdown-card-face {
+	border-color: var(--md-text-muted);
+}
+
+.markdown-card-face[data-side="back"] {
+	transform: rotateY(180deg);
+}
+
+.markdown-card-content {
+	min-width: 0;
+	line-height: 1.45;
+}
+
+.markdown-card-content > .markdown-paragraph {
+	font-size: var(--md-heading-6);
+}
+
+.markdown-card-content > :is(ul, ol, div, pre) {
+	text-align: left;
+}
+
+.markdown-card-content :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code, .markdown-formatted-code-line-numbers) {
+	background-color: var(--md-bg);
+}
+
+.markdown-deck-summary {
+	z-index: 1;
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	gap: var(--md-space-1);
+	padding: var(--md-space-6);
+	border: var(--md-border-width) dashed var(--md-border);
+	border-radius: var(--md-radius-lg);
+	text-align: center;
+}
+
+.markdown-deck-summary > p {
+	margin: 0;
+}
+
+.markdown-deck-summary-title {
+	font-size: var(--md-heading-4);
+	font-weight: 700;
+	line-height: var(--md-line-height-tight);
+}
+
+.markdown-body .markdown-deck-summary-title:focus-visible {
+	outline: none; /* Focused to be read out; it is not a control */
+}
+
+.markdown-deck-summary-text {
+	color: var(--md-text-muted);
+}
+
+.markdown-deck-summary-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--md-space-2);
+	margin-top: var(--md-space-3);
+}
+
+.markdown-deck-controls {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--md-space-2);
+}
+
+/* The rating fades in where the flip button was. */
+.markdown-deck-choices {
+	display: grid;
+	flex: 0 1 18rem;
+}
+
+.markdown-deck-choices > * {
+	grid-area: 1 / 1;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		opacity var(--md-duration-slow) var(--md-ease),
+		transform var(--md-duration) var(--md-ease);
+}
+
+.markdown-deck-choices > [inert] {
+	opacity: 0;
+}
+
+.markdown-deck-rating {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--md-space-2);
+}
+
+.markdown-deck-rating > .markdown-button {
+	padding-inline: var(--md-space-2);
+}
+
 /* === Small screens: a tighter heading scale, but the body stays 18px === */
 @media (max-width: 40rem) {
 	:root {
@@ -649,16 +2040,42 @@ h6.markdown-heading {
 	.markdown-formatted-code-header {
 		padding-left: var(--md-space-3);
 	}
+
+	.markdown-exam,
+	.markdown-card-face {
+		padding: var(--md-space-4);
+	}
+
+	.markdown-exam-result {
+		grid-template-columns: auto 1fr;
+	}
+
+	.markdown-exam-result-actions {
+		grid-column: 1 / -1;
+		margin-left: 0;
+	}
 }
 
 /* === Touch screens: controls large enough to tap === */
 @media (pointer: coarse) {
 	.markdown-formatted-code-copy,
-	.markdown-sources-summary {
+	.markdown-sources-summary,
+	.markdown-disclosure-summary,
+	.markdown-button,
+	.markdown-option,
+	.markdown-toggle-option,
+	.markdown-input:not(.markdown-blank-input) {
 		min-height: var(--md-tap-target);
 	}
 
-	.markdown-formatted-code-copy {
+	.markdown-exam .markdown-question {
+		scroll-margin-top: 5rem;
+	}
+
+	.markdown-formatted-code-copy,
+	.markdown-button-icon,
+	.markdown-exam-numbers .markdown-button {
 		min-width: var(--md-tap-target);
+		min-height: var(--md-tap-target);
 	}
 }

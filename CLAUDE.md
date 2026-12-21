@@ -9,9 +9,10 @@ A browser Markdown → styled HTML converter with custom syntax extensions, writ
 - `app/src/index.ts` — the library's public entry point: `MarkdownConverter` (default and named export), the standalone functions and the types.
 - `app/src/types/` — public types, no code.
 - `app/src/core/` — the engines: block, line and inline parsers, the `#codefs` tokenizer and highlighter, `escapeHtml`, the keyword list and the icon URLs.
-- `app/src/elements/` — one module per markdown construct: how to detect it and how to render it. Inline constructs are in `elements/inline/`.
+- `app/src/elements/` — one module per markdown construct: how to detect it and how to render it. Inline constructs are in `elements/inline/`, questions, exams and flash cards in `elements/self-test/`.
+- `app/src/runtime/` — the browser code behind the self-testing elements (checking, scoring, decks, drag and drop). `createSelfTest` is its only export from the library. The only part that uses the DOM.
 - `app/src/markdown-styles.css` — all styling, including the light/dark theme variables.
-- `app/index.html`, `app/src/main.ts`, `app/src/showcase.mdp`, `app/src/vite-env.d.ts` — the showcase (editor + live preview). Not part of the library.
+- `app/index.html`, `app/src/main.ts`, `app/src/showcase.mdp`, `app/src/vite-env.d.ts`, `app/public/showcase/` — the showcase (editor + live preview). Not part of the library.
 - `app/src/assets/fonts/` — fonts (the CSS only uses League Spartan); `app/src/assets/icons/` — SVG icons used by generated HTML.
 
 ## Running / testing
@@ -20,18 +21,27 @@ From `app/`: `npm run dev` serves the showcase and opens it; `npm run typecheck`
 
 ## Architecture
 
-`convertMarkdown(md)` (`core/block-parser.ts`) is a **single-pass, line-by-line state machine**, not an AST parser. A `BlockParser` instance holds the state of one conversion as fields (`inCodeBlock`, `inFormattedCode`, `inCalculation`, `inTable`, lists, `pendingSources`). Each line goes through an if/else chain: the delimited blocks are checked first (`#codefs(lang)`…`#codefe`, `#cal`, ``` fences, `#src[]()`), then tables and lists, and finally `parseLine` (`core/line-parser.ts`) for signature tags, headings, blank lines and paragraphs. Adding a block type means a module in `elements/`, a state field and a branch in that chain, and flushing the state at block end and in `closeOpenBlocks`.
+`convertMarkdown(md)` (`core/block-parser.ts`) is a **single-pass, line-by-line state machine**, not an AST parser. A `BlockParser` instance holds the state of one run over some lines as fields (`inCodeBlock`, `inFormattedCode`, `inCalculation`, `inTable`, lists, `pendingSources`). Each line goes through an if/else chain: the delimited blocks are checked first (`#codefs(lang)`…`#codefe`, `#cal`, ``` fences, `#src[]()`), then tables and lists, and finally `parseLine` (`core/line-parser.ts`) for signature tags, headings, blank lines and paragraphs. Adding a block type means a module in `elements/`, a state field and a branch in that chain, and flushing the state at block end and in `closeOpenBlocks`.
 
 - The `#meta` section is the exception to the line chain: `splitMeta` (`elements/meta.ts`) takes it off the top before the `BlockParser` runs. It is returned as data, not rendered; `readMeta` reads it alone.
-- `MarkdownConverter` (`core/markdown-converter.ts`) wraps it: `convert(md, path)` calls `convertMarkdown`, then keeps `meta`, `metaIssues`, `codeBlocks`, `headingCount` and `currentPageIndex` for the host page.
-- `parseInline` (`core/inline-parser.ts`) applies the rules in `elements/inline/` in a fixed order: images before links, bold before italic, inline code last.
+- Blocks that hold other markdown are the other exception. `core/block-tags.ts` is the shared way to parse them: `readBlock` takes the lines from `#name` to `#namee`, `splitSections` splits them at the tags inside, matched by full name, and code is skipped by `CodeTracker`, which must mirror what `BlockParser` treats as code. The element renders the block and converts the markdown inside with `context.renderBlocks`, a nested `BlockParser`. A new block of this kind is an entry in `BLOCKS`, a module, and a case in `parseContainer`.
+- `ConversionContext` (`core/conversion-context.ts`) is shared by all parsers of one conversion: `codeBlocks`, `headingCount`, `questions`, `exams`, `cardSets` and `issues` (`context.report(line, message)`).
+- `MarkdownConverter` (`core/markdown-converter.ts`) wraps it: `convert(md, path)` calls `convertMarkdown`, then keeps its data and `currentPageIndex` for the host page.
+- `parseInline` (`core/inline-parser.ts`) applies the rules in `elements/inline/` in a fixed order: blanks first, images before links, bold before italic, inline code last. It does not escape HTML; new elements use `parseEscapedInline` for text on their tag lines.
 - `#codefs` highlighting: `tokenizeLine` (`core/tokenizer.ts`) classifies each token as a `TokenKind`, and `highlightCode` (`core/highlighter.ts`) maps kinds to `markdown-code-…` classes. Escaping happens there, not when lines are accumulated.
 - Signature blocks (the `#ih/#ib`, `#+h/#+b`, `#wh/#wb`, `#-h/#-b` message blocks) take two passes, both in `elements/signature.ts`: tag lines become `SIGNATURE_START:type:part:content` marker lines in the HTML, then `groupSignatureBlocks` merges each run of markers of one type into a block. Fields are split on `:`, so a colon in the content truncates it.
 - Consecutive `#src[desc](link)` lines are buffered in `pendingSources` and emitted as one collapsible group by `renderSources`.
 - Imports name the `.ts` file (`allowImportingTsExtensions`), and `erasableSyntaxOnly` is on: no enums, namespaces or constructor parameter properties.
 
+Self-testing (`#q`, `#exam`, `#cards`, `{{blank}}`):
+- The right answers are in data attributes that `elements/self-test/answers.ts` writes and `runtime/parts.ts` reads: change them together. The runtime knows nothing else, so it survives any re-render.
+- Every control calls the global `selfTest(element, action, event)`, written with `onAction` / `renderButton`. A new action goes in `SelfTestAction` and in the table in `runtime/self-test.ts`; the type checker finds what is missing.
+- Blanks in a question become text fields: `QuestionBlanks` swaps them for private use characters before the markdown rules run, and back afterwards.
+- Mixed answers (`#match`, `#order`) use `shuffleSeeded`, so the same markdown always gives the same HTML.
+- Motion: CSS transitions with the `--md-duration…` and `--md-ease` tokens; where CSS cannot do it, `runtime/motion.ts` animates with the same tokens. Both are instant with reduced motion.
+
 Details that span files:
-- **Global function required from the host page** (not defined in the library; typed by `HostGlobals`): `copyCodeBlock(button)`, called from an inline `onclick=` on each `#codefs` copy button. The showcase defines it in `main.ts`. It looks up the raw code via `converter.codeBlocks[data-code-index]`, which is why the conversion stores plain text in `codeBlocks` and replaces it on every call. Source groups are native `<details>` and need no script.
+- **Global functions required from the host page** (typed by `HostGlobals`): `selfTest`, which `createSelfTest` makes, and `copyCodeBlock(button)`, which is not in the library, called from an inline `onclick=` on each `#codefs` copy button. The showcase defines it in `main.ts`. It looks up the raw code via `converter.codeBlocks[data-code-index]`, which is why the conversion stores plain text in `codeBlocks` and replaces it on every call. Source groups are native `<details>` and need no script.
 - Icons are inline SVG strings in the `ICONS` map in `core/icons.ts` (`stroke="currentColor"`, so they follow the theme). They mirror the files in `assets/icons/`; the showcase uses those files as demo images.
 - Every conversion is wrapped in `<div class="markdown-body">`. The CSS is scoped to it, except the `--md-…` design tokens on `:root`, which the showcase also uses. Use the tokens instead of literal sizes, spacing or colors; text colors are chosen for at least 4.5:1 contrast.
 - Empty Markdown lines intentionally render as `<br>`. A `<br>` is always exactly one line of body text tall: browsers ignore `height` and `display` on it, so it can't be resized, and the CSS spacing is built around it. Blocks have no outer margins of their own: all vertical spacing comes from the "Vertical rhythm" section of `markdown-styles.css` (`--md-gap`, `--md-gap-heading`, `--md-blank-line`). A new block type needs no margin, but it does need `margin: 0` if its element has a browser-default margin (`<pre>`, `<h1>`…).
@@ -42,7 +52,7 @@ Details that span files:
 
 ## Docs
 
-`README.md` documents the custom syntax (image scaling, message blocks, `#cal`, `#codefs/#codefe`, `#src[]()`). Update it when adding or changing syntax.
+`README.md` documents the custom syntax (image scaling, message blocks, `#cal`, `#codefs/#codefe`, `#src[]()`, self-testing). Update it when adding or changing syntax.
 
 ## Rules regarding versioning (git)
 

@@ -17,6 +17,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 
 - **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags.
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
+- **Self-Testing**: Flash card collections, questions with hints and solutions, and exams without a time limit that score themselves. See [Self-Testing](#self-testing).
 
 ## The `.mdp` File Format
 Files meant to be displayed use the `.mdp` extension. They are plain UTF-8 text: Markdown plus this project's custom syntax.
@@ -78,6 +79,106 @@ const { meta, issues } = readMeta(markdown);
 - A section without `#metae` is reported too, and its lines are converted like any other text.
 - Values are plain text, not HTML: escape them (`escapeHtml`) before putting them into a page.
 
+## Self-Testing
+
+Questions, exams and flash cards for testing yourself inside a note. The answers are part of the HTML, so this is for learning, not for graded exams. The showcase has an example of every element.
+
+A tag starts its line, and a block ends with its name plus `e`: `#q` … `#qe`, `#exam` … `#exame`, `#cards` … `#cardse`. HTML on a tag line is shown as text; the lines below it are normal Markdown. Tags inside code are text.
+
+### Flash Cards
+
+```text
+#cards[Microcontroller basics]
+#card Which memory keeps the program without power? :: Flash
+
+#card What is the difference between polling and an interrupt?
+#back
+- **Polling**: the program keeps asking.
+- **Interrupt**: the hardware reports it.
+#cardse
+```
+
+The `::` between front and back needs a space on each side, so `std::move` stays whole. A side with several lines goes above and below `#back`, and may hold any Markdown. The title is optional.
+
+The reader turns each card, and rates it as known or to repeat later; after the last card they can repeat the ones they did not know. A deck can be shuffled, and learned from back to front. With the focus in the deck, the left and right arrow keys move between cards.
+
+Outside a collection, `#card front :: back` makes a card of its own, and consecutive ones form a deck.
+
+### Questions
+
+```text
+#q(2p) How large is the series resistor for 1.3 V at 10 mA?
+#input(130±1) Ω
+#hint Use Ohm's law.
+#explain R = 1.3 V / 0.01 A
+#qe
+```
+
+The points are optional (1 if left out). After the text of the question comes any Markdown, then the tags for its answer:
+
+| Tag | Answer |
+| --- | --- |
+| `#a answer` | Shown on request, or graded by the reader in an exam |
+| `{{answer}}` | A blank to fill in, anywhere in the question, also in tables and code blocks |
+| `#mc` | Options below it: `[x] right`, `[ ] wrong`. Several right ones, or `#mc(multiple)`, give checkboxes |
+| `#tf(true) statement` | True or false. One line per statement |
+| `#input(answer) unit` | A typed answer. The unit is optional |
+| `#match` | Pairs below it: `term :: definition`. `:: definition` alone fits no term |
+| `#order` | Steps below it in the right order, one per line. The reader gets them mixed |
+| `#label(image) alt text` | Positions below it, in percent from the left and top: `(25, 40) name` |
+
+And for help and feedback, each with its text on the line and any Markdown below it:
+
+| Tag | Shows |
+| --- | --- |
+| `#hint` | A hint. Several open one after the other |
+| `#explain` | An explanation after answering |
+| `#solution` | A worked solution to open. `#step title` lines split it into steps that open one after the other |
+
+- **Typed answers** (`{{…}}`, `#input` and `#label`) accept alternatives, separated by `;`: `{{color; colour}}`. Numbers can have a tolerance, written `42±0.5`, `42+-0.5` or `42±5%`, and a decimal comma counts as a point. Text ignores case; in code blocks, case counts.
+- **Several answers** in one question are allowed, and count equally. Partly right answers get part of the points; in `#mc`, each wrong choice cancels a right one.
+- **Blanks in normal text**, outside questions, show their answer on a click.
+- Braces inside a blank are not possible, so `{{1, 2}, {3, 4}}` in C code is not one. Write `{{0}}` as `{ {0} }` in the code of a question.
+
+### Exams
+
+```text
+#exam[Embedded systems: midterm](pass 60%, paged)
+Any Markdown, for example instructions.
+
+#q(1p) In C, `0x1F` is {{31}} in decimal.
+#qe
+
+#q(2p) Why should a program debounce a button?
+#a The contacts bounce, so one press looks like several.
+#qe
+#exame
+```
+
+An exam scores its questions together, without a time limit. Answers, explanations and solutions stay hidden until it is finished, and the reader grades open answers (`#a`) themselves, next to the sample. They can then retry only what was not fully right, or start over.
+
+Both options are optional: `pass` sets the percentage needed to pass (50% if left out), and `paged` shows one question at a time.
+
+### Connecting the Page
+
+Checking and scoring needs one global function, which the library makes:
+
+```typescript
+import MarkdownConverter, { createSelfTest } from "./app/src/index.ts";
+
+window.selfTest = createSelfTest({
+    onAnswer: (result) => save(result),     // a question outside an exam was checked
+    onExamResult: (result) => save(result), // an exam was finished, or an open answer graded
+    onCardRated: (result) => save(result),  // a flash card was rated
+});
+```
+
+Set it once: it works for every later conversion. The callbacks are optional, and nothing is saved without them. Converting again starts all questions and decks fresh.
+
+The content is also returned as data: `convertMarkdown` returns `questions`, `exams` and `cardSets`, and `MarkdownConverter` keeps them under the same names after `convert`. The results refer to them by index. Cards and prompts are Markdown, not HTML.
+
+Mistakes in the source, such as a missing end tag or a question without a right option, are listed in `issues` with their line, and never fail the conversion.
+
 ## How to Import and Use
 The converter is written in TypeScript and lives in `app/`. Use it from source with a bundler that compiles TypeScript, such as Vite:
 
@@ -96,7 +197,9 @@ The converter is written in TypeScript and lives in `app/`. Use it from source w
    const htmlContent = converter.convert(`# Hello World!`, "");
    document.body.innerHTML = htmlContent;
    ```
-5. Define the global function the generated HTML calls: `copyCodeBlock(button)`, for the copy button of code blocks. Its block's `data-code-index` indexes `converter.codeBlocks`, and you can report the result in the button's `.markdown-formatted-code-copy-label`. `app/src/main.ts` shows an implementation.
+5. Define the global functions the generated HTML calls. `app/src/main.ts` shows both:
+    - `copyCodeBlock(button)`, for the copy button of code blocks. Its block's `data-code-index` indexes `converter.codeBlocks`, and you can report the result in the button's `.markdown-formatted-code-copy-label`.
+    - `selfTest`, for questions, exams and flash cards: `window.selfTest = createSelfTest()`. See [Connecting the Page](#connecting-the-page).
 
 The output is wrapped in `<div class="markdown-body">`, and the stylesheet only styles what is inside it. Colors, type sizes and spacing are `--md-…` custom properties on `:root`: override them to theme the output, or use them in your own page (for example `background: var(--md-bg)`).
 

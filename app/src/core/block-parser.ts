@@ -1,4 +1,7 @@
 import type { ConversionResult, Source } from "../types/index.ts";
+import type { SourceLines } from "./block-tags.ts";
+import { parseTag, readBlock } from "./block-tags.ts";
+import { ConversionContext } from "./conversion-context.ts";
 import { isCalculationDelimiter, renderCalculation } from "../elements/calculation.ts";
 import { CODE_BLOCK_CLOSE, CODE_BLOCK_OPEN, isCodeFence, renderCodeLine } from "../elements/code-block.ts";
 import { isFormattedCodeEnd, matchFormattedCodeStart, renderFormattedCodeBlock } from "../elements/formatted-code-block.ts";
@@ -13,6 +16,9 @@ import {
 	renderUnorderedListItem,
 } from "../elements/list.ts";
 import { splitMeta } from "../elements/meta.ts";
+import { renderCardRun, renderCardSet } from "../elements/self-test/cards.ts";
+import { renderExam } from "../elements/self-test/exam.ts";
+import { renderQuestion } from "../elements/self-test/question.ts";
 import { groupSignatureBlocks } from "../elements/signature.ts";
 import { matchSource, renderSources } from "../elements/sources.ts";
 import { TABLE_END, isTableRow, isTableSeparator, renderTableRow, renderTableStart } from "../elements/table.ts";
@@ -27,23 +33,45 @@ const BODY_CLOSE = "</div>";
  *
  * A `#meta` section at the top is read into `meta` and left out of the HTML.
  *
- * Each line is checked against the delimited blocks first, in this order: `#codefs(lang)` …
- * `#codefe`, `#cal` … `#cal`, ``` fences and `#src[]()` lines. Any other line is a table row,
+ * Outside code, a line that opens a question, an exam or flash cards takes every line up to its
+ * end tag: that element renders them, and converts the markdown inside with a parser of its own.
+ *
+ * Each other line is checked against the delimited blocks first, in this order: `#codefs(lang)`
+ * … `#codefe`, `#cal` … `#cal`, ``` fences and `#src[]()` lines. Any other line is a table row,
  * a list item, or goes to parseLine. A last pass merges signature markers into blocks.
  * The result is wrapped in a `markdown-body` element.
  */
 export function convertMarkdown(md: string): ConversionResult {
 	const { meta, issues, bodyStart } = splitMeta(md);
-	const body = new BlockParser(md.slice(bodyStart).split("\n")).parse();
-	return { ...body, meta, metaIssues: issues };
+	const context = new ConversionContext(renderBlocks);
+	const html = renderBlocks(
+		{ lines: md.slice(bodyStart).split("\n"), firstLine: md.slice(0, bodyStart).split("\n").length },
+		context,
+	);
+
+	return {
+		html: `${BODY_OPEN}\n${html}\n${BODY_CLOSE}`,
+		codeBlocks: context.codeBlocks,
+		headingCount: context.headingCount,
+		meta,
+		metaIssues: issues,
+		questions: context.questions,
+		exams: context.exams,
+		cardSets: context.cardSets,
+		issues: context.issues,
+	};
 }
 
-/** The state of one conversion. Use it once. */
+function renderBlocks(source: SourceLines, context: ConversionContext): string {
+	return new BlockParser(source, context).parse();
+}
+
+/** The state of one run over the lines of a page, or of a block nested in it. Use it once. */
 class BlockParser {
+	private readonly source: SourceLines;
 	private readonly lines: readonly string[];
+	private readonly context: ConversionContext;
 	private readonly html: string[] = [];
-	private readonly codeBlocks: string[] = [];
-	private headingCount = 0;
 
 	private inUnorderedList = false;
 	private inOrderedList = false;
@@ -57,21 +85,58 @@ class BlockParser {
 	private formattedCodeLines: string[] = [];
 	private pendingSources: Source[] = [];
 
-	constructor(lines: readonly string[]) {
-		this.lines = lines;
+	constructor(source: SourceLines, context: ConversionContext) {
+		this.source = source;
+		this.lines = source.lines;
+		this.context = context;
 	}
 
-	parse(): Omit<ConversionResult, "meta" | "metaIssues"> {
-		for (const line of this.lines) {
-			this.parseBlockLine(line);
+	parse(): string {
+		for (let i = 0; i < this.lines.length; ) {
+			const end = this.parseContainer(i);
+			if (end !== null) {
+				i = end;
+			} else {
+				this.parseBlockLine(this.lines[i] ?? "");
+				i++;
+			}
 		}
 		this.closeOpenBlocks();
+		return groupSignatureBlocks(this.html.join("\n"));
+	}
 
-		return {
-			html: `${BODY_OPEN}\n${groupSignatureBlocks(this.html.join("\n"))}\n${BODY_CLOSE}`,
-			codeBlocks: this.codeBlocks,
-			headingCount: this.headingCount,
-		};
+	/**
+	 * Renders the question, exam or flash cards that start at line `start`, and returns the index
+	 * of the line after them, or null when none do.
+	 */
+	private parseContainer(start: number): number | null {
+		if (this.inFormattedCode || this.inCalculation || this.inCodeBlock) return null;
+
+		if (parseTag(this.lines[start] ?? "")?.name === "card") {
+			this.closeContent();
+			const { html, end } = renderCardRun(this.source, start, this.context);
+			this.html.push(html);
+			return end;
+		}
+
+		const block = readBlock(this.source, start);
+		if (!block) return null;
+
+		const { name } = block.tag;
+		if (!block.closed) {
+			this.context.report(block.line, `This #${name} block has no #${name}e line.`);
+		}
+		this.closeContent();
+		const render = name === "exam" ? renderExam : name === "cards" ? renderCardSet : renderQuestion;
+		this.html.push(render(block, this.context));
+		return block.end;
+	}
+
+	/** Ends the sources, table or list that a block interrupts. */
+	private closeContent(): void {
+		this.flushSources();
+		this.closeTable();
+		this.closeLists();
 	}
 
 	private parseBlockLine(line: string): void {
@@ -84,8 +149,8 @@ class BlockParser {
 		} else if (isFormattedCodeEnd(line)) {
 			// Kept from v1: this also fires when no block is open, and then renders the
 			// previous block again.
-			const index = this.codeBlocks.length;
-			this.codeBlocks.push(this.formattedCodeLines.join("\n"));
+			const index = this.context.codeBlocks.length;
+			this.context.codeBlocks.push(this.formattedCodeLines.join("\n"));
 			this.html.push(renderFormattedCodeBlock(this.formattedCodeLanguage, this.formattedCodeLines, index));
 			this.inFormattedCode = false;
 		} else if (this.inFormattedCode) {
@@ -152,7 +217,7 @@ class BlockParser {
 		} else {
 			this.closeTable();
 			this.closeLists();
-			this.html.push(parseLine(line, () => this.headingCount++));
+			this.html.push(parseLine(line, () => this.context.headingCount++));
 		}
 	}
 

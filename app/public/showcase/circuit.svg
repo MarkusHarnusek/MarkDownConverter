@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="280" viewBox="0 0 560 280" fill="none" stroke="#858580" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+	<!-- Mid gray, to be readable in the light and the dark theme -->
+	<!-- Wires -->
+	<path d="M110 128V40H150M218 40H336M450 40V108M450 160V240H110V148"/>
+	<!-- Battery -->
+	<path d="M84 128H136M98 148H122"/>
+	<path d="M66 112v14M59 119h14" stroke-width="2.5"/>
+	<!-- Switch -->
+	<circle cx="156" cy="40" r="5"/>
+	<circle cx="212" cy="40" r="5"/>
+	<path d="M160 37L206 14"/>
+	<!-- Resistor -->
+	<rect x="336" y="26" width="76" height="28" rx="2"/>
+	<path d="M412 40H450"/>
+	<!-- LED -->
+	<path d="M428 112H472L450 152ZM428 156H472"/>
+	<path d="M450 108V112M450 152V160"/>
+	<path d="M482 118l20-12M494 105l8 1-4 8M484 138l20-12M496 125l8 1-4 8" stroke-width="2.5"/>
+</svg>

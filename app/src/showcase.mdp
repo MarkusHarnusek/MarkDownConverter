@@ -81,6 +81,7 @@ Images can be scaled with the custom `(<width>)` or `(<width>x<height>)` extensi
 | Image scaling | `![Alt](url)(64)` | Yes |
 | Message blocks | `#ih` / `#ib` | Yes |
 | Calculations | `#cal` | Yes |
+| Self-testing | `#q`, `#exam`, `#cards` | Yes |
 | Bold | `**text**` | No |
 
 ## Message Blocks
@@ -119,7 +120,7 @@ Plain fenced code is escaped and shown as is.
 
 ## Enhanced Code Blocks
 
-Line numbers, syntax highlighting and a copy button, using `#codefs(<language>)` and `#codefe`.
+Line numbers, syntax highlighting and a copy button. Put the code between the `codefs(<language>)` and `codefe` tags, each written with a leading `#`.
 
 #codefs(c)
 #include <stdio.h>
@@ -153,5 +154,435 @@ Consecutive `#src[<description>](<link>)` lines are grouped into one collapsible
 #src[Markdown Guide](https://www.markdownguide.org)
 #src[MDN Web Docs](https://developer.mozilla.org)
 #src[GitHub Flavored Markdown Spec](https://github.github.com/gfm/)
+
+## Self-Testing
+
+Test yourself inside a note with **flash cards**, **blanks**, **questions** and **exams**. Everything below works, so try it. Under each example is the text that makes it.
+
+## Flash Cards
+
+A collection starts with `#cards[Title]` and ends with `#cardse`. Turn a card with a click, then say whether you knew it. At the end you can repeat the ones you did not know.
+
+#cards[Microcontroller basics]
+#card What does a **watchdog timer** do? :: It restarts the controller when the program stops resetting it in time.
+#card Which memory keeps the program without power? :: Flash
+#card What does this line do?
+```
+PORTB |= (1 << 3);
+```
+#back
+It sets **bit 3** of `PORTB`, and leaves the other bits alone.
+#card What is the difference between polling and an interrupt?
+#back
+- **Polling**: the program keeps asking whether something happened.
+- **Interrupt**: the hardware stops the program when something happens.
+#card What does `volatile` tell the compiler? :: The value can change outside the program flow, so it must be read from memory every time.
+#card How many values can an 8-bit register hold? :: 256, from 0 to 255
+#cardse
+
+```
+#cards[Microcontroller basics]
+#card Which memory keeps the program without power? :: Flash
+
+#card A front with any markdown
+Several lines, lists, code…
+#back
+And the same for the back.
+#cardse
+```
+
+Cards also work on their own. Lines that follow each other form a deck.
+
+#card What does ADC stand for? :: Analog-to-digital converter
+#card What does DAC stand for? :: Digital-to-analog converter
+#card What does PWM stand for? :: Pulse-width modulation
+
+```
+#card What does ADC stand for? :: Analog-to-digital converter
+#card What does DAC stand for? :: Digital-to-analog converter
+```
+
+## Blanks
+
+Hide a word in any text with double braces, and click it to see it. On a Cortex-M, `r13` is the {{stack pointer}} and `r15` is the {{program counter}}.
+
+```
+On a Cortex-M, `r13` is the {{stack pointer}}.
+```
+
+## Questions
+
+A question starts with `#q` and its text, and ends with `#qe`. Between them goes any markdown, and tags for the answer. Points are optional: `#q(2p)`.
+
+### Answer to reveal
+
+`#a` holds an answer to compare with your own.
+
+#q Why does an LED need a series resistor?
+#a Above its forward voltage, the current through an LED rises steeply. The resistor limits it, so the LED is not destroyed.
+#qe
+
+```
+#q Why does an LED need a series resistor?
+#a Above its forward voltage, the current rises steeply. …
+#qe
+```
+
+### Choice
+
+Mark the right options with `[x]`. One right option gives radio buttons, several give checkboxes. `#explain` is shown after answering.
+
+#q Which bus needs only two signal lines, however many devices are on it?
+#mc
+[ ] SPI
+[x] I2C
+[ ] Parallel bus
+#explain I2C sends an **address** first, so all devices can share `SDA` and `SCL`. SPI needs one more select line per device.
+#qe
+
+#q(2p) Which of these keep their content without power?
+#mc
+[x] Flash
+[ ] SRAM
+[x] EEPROM
+[ ] CPU registers
+#qe
+
+```
+#q(2p) Which of these keep their content without power?
+#mc
+[x] Flash
+[ ] SRAM
+[x] EEPROM
+[ ] CPU registers
+#explain Shown after answering.
+#qe
+```
+
+`#mc(multiple)` gives checkboxes even when only one option is right, so the reader cannot tell how many to pick.
+
+#q Which of these are serial buses?
+#mc(multiple)
+[x] SPI
+[ ] Address bus
+[ ] Parallel port
+#qe
+
+```
+#q Which of these are serial buses?
+#mc(multiple)
+[x] SPI
+[ ] Address bus
+#qe
+```
+
+### True or false
+
+One `#tf` line per statement.
+
+#q(3p) True or false?
+#tf(true) UART works without a clock line.
+#tf(false) A pull-up resistor connects a line to ground.
+#tf(true) An interrupt handler should be short.
+#qe
+
+```
+#q(3p) True or false?
+#tf(true) UART works without a clock line.
+#tf(false) A pull-up resistor connects a line to ground.
+#qe
+```
+
+### Typed answer, hints and solution
+
+`#input` takes a tolerance, several answers separated by `;`, and a unit behind it. Hints open one at a time, and so do the steps of a solution.
+
+#q(2p) An LED with a forward voltage of 2 V should run at 10 mA from 3.3 V. How large is the series resistor?
+#input(130±1) Ω
+#hint The resistor gets what is left of the supply voltage.
+#hint Ohm's law: `R = U / I`
+#solution
+#step Voltage across the resistor
+#cal
+U = 3.3 V - 2 V = 1.3 V
+#cal
+#step Ohm's law
+#cal
+R = 1.3 V / 0.01 A = 130 Ω
+#cal
+#qe
+
+```
+#q(2p) How large is the series resistor?
+#input(130±1) Ω
+#hint The resistor gets what is left of the supply voltage.
+#hint Ohm's law: `R = U / I`
+#solution
+#step Voltage across the resistor
+U = 3.3 V - 2 V = 1.3 V
+#step Ohm's law
+R = 1.3 V / 0.01 A = 130 Ω
+#qe
+```
+
+Several `#input` lines ask for several answers. A tolerance can be a percentage, and a solution does not need steps.
+
+#q(2p) A 1 kΩ resistor is connected to 5 V. What flows through it, and how much power does it turn into heat?
+#input(5±2%) mA
+#input(25±2%) mW
+#solution
+The current is `I = U / R`, and the power is `P = U * I`.
+#qe
+
+```
+#q(2p) What flows through it, and how much power does it turn into heat?
+#input(5±2%) mA
+#input(25±2%) mW
+#solution
+The current is `I = U / R`, and the power is `P = U * I`.
+#qe
+```
+
+### Fill in the blanks
+
+In a question, blanks are typed. They work in text, tables and code blocks.
+
+#q(3p) Complete the code: set bit 5, then clear it again.
+#codefs(c)
+GPIOA->ODR {{|=}} (1 << 5);
+GPIOA->ODR {{&=}} {{~}}(1 << 5);
+#codefe
+#hint Clearing a bit needs a mask with every bit set but one.
+#qe
+
+```
+#q(2p) `0x10` is {{16}} in decimal, and `0b101` is {{5}}.
+#qe
+```
+
+Separate other spellings that count with `;`.
+
+#q(3p) Fill in the table.
+| Prefix | Symbol | Value |
+| --- | --- | --- |
+| {{kilo}} | k | 1000 |
+| milli | {{m}} | 0.001 |
+| micro | {{µ; μ; u}} | 0.000001 |
+#qe
+
+```
+#q(3p) Fill in the table.
+| Prefix | Symbol | Value |
+| --- | --- | --- |
+| {{kilo}} | k | 1000 |
+| micro | {{µ; μ; u}} | 0.000001 |
+#qe
+```
+
+### Matching
+
+Write each pair as `term :: definition`. A line without a term adds a definition that fits nothing.
+
+#q(4p) What does each part do?
+#match
+ADC :: Turns a voltage into a number
+DAC :: Turns a number into a voltage
+Watchdog :: Restarts a program that hangs
+Timer :: Counts clock pulses
+:: Keeps data without power
+#qe
+
+```
+#q(4p) What does each part do?
+#match
+ADC :: Turns a voltage into a number
+DAC :: Turns a number into a voltage
+:: Keeps data without power
+#qe
+```
+
+Terms can share a definition, which is then used more than once.
+
+#q(4p) Which kind of memory is it?
+#match
+Flash :: Keeps its content without power
+EEPROM :: Keeps its content without power
+SRAM :: Loses its content without power
+CPU registers :: Loses its content without power
+#qe
+
+```
+#q(4p) Which kind of memory is it?
+#match
+Flash :: Keeps its content without power
+EEPROM :: Keeps its content without power
+SRAM :: Loses its content without power
+#qe
+```
+
+### Ordering
+
+Write the steps in the right order. They are mixed for the reader, who drags them or uses the arrows.
+
+#q(2p) How does C code get onto the chip?
+#order
+The preprocessor expands the macros
+The compiler translates C to assembly
+The assembler creates object files
+The linker combines them into one program
+The programmer writes it to flash
+#qe
+
+```
+#q(2p) How does C code get onto the chip?
+#order
+The preprocessor expands the macros
+The compiler translates C to assembly
+The assembler creates object files
+#qe
+```
+
+### Labels on an image
+
+Each line has a position in percent, from the left and from the top, and the name.
+
+#q(4p) Name the parts of the circuit.
+#label(/showcase/circuit.svg) Circuit diagram with four numbered parts
+(10, 62) Battery; Voltage source
+(33, 32) Switch
+(67, 32) Resistor
+(90, 62) LED; Light-emitting diode
+#qe
+
+```
+#q(4p) Name the parts of the circuit.
+#label(/showcase/circuit.svg) Circuit diagram with four numbered parts
+(10, 62) Battery; Voltage source
+(33, 32) Switch
+#qe
+```
+
+### Several answers in one question
+
+A question can mix answer types. Each counts the same towards its points.
+
+#q(3p) An 8-bit timer counts from 0 upwards. Its largest value is {{255}}.
+#tf(true) After the largest value it starts again at 0.
+#mc
+[x] This is called an overflow
+[ ] This is called an underflow
+#explain The overflow can trigger an interrupt, which is a common way to measure time.
+#qe
+
+```
+#q(3p) An 8-bit timer counts from 0 upwards. Its largest value is {{255}}.
+#tf(true) After the largest value it starts again at 0.
+#mc
+[x] This is called an overflow
+[ ] This is called an underflow
+#qe
+```
+
+### Mistakes in a block
+
+A mistake never stops the conversion. The converter lists it with its line number, and this page shows it below the preview: try removing a `#qe` in the editor.
+
+## Exams
+
+`#exam[Title]` groups questions, and scores them together at the end. There is no time limit. Answers, explanations and solutions stay hidden until you finish, and you grade open answers yourself.
+
+#exam[Embedded systems: midterm](pass 60%)
+Use the hints if you are stuck. Partly right answers get part of the points.
+
+#q(2p) Which statements about **interrupts** are right?
+#mc
+[x] They stop the running program for a moment
+[ ] They only work while the CPU sleeps
+[x] Their handlers should be short
+[ ] They make `volatile` unnecessary
+#explain A variable that a handler changes must be `volatile`, or the main program may never see the new value.
+#qe
+
+#q(1p) In C, `0x1F` is {{31}} in decimal.
+#hint The first digit counts sixteens.
+#qe
+
+#q(3p) True or false?
+#tf(false) SRAM keeps its content without power.
+#tf(true) A 10-bit ADC has 1024 steps.
+#tf(true) PWM can dim an LED.
+#qe
+
+#q(3p) Match each bus to what is typical for it.
+#match
+UART :: Works without a clock line
+I2C :: Addresses devices over two lines
+SPI :: Has a select line per device
+#qe
+
+#q(2p) Put the steps of an ADC measurement in order.
+#order
+Select the input channel
+Start the conversion
+Wait until the conversion is complete
+Read the result register
+#qe
+
+#q(2p) A 10-bit ADC with a reference of 5 V reads 512. What is the input voltage?
+#input(2.5±0.05) V
+#solution
+#step The size of one step
+#cal
+5 V / 1024 = 4.88 mV
+#cal
+#step The voltage
+#cal
+512 * 4.88 mV = 2.5 V
+#cal
+#qe
+
+#q(2p) Why should a program that waits for a button **debounce** it?
+#a The contacts of a button bounce for a few milliseconds, so one press looks like several. Debouncing waits until the signal is stable, and counts one press.
+#qe
+#exame
+
+```
+#exam[Embedded systems: midterm](pass 60%)
+Any markdown, for example instructions.
+
+#q(1p) In C, `0x1F` is {{31}} in decimal.
+#qe
+
+#q(2p) Why should a program debounce a button?
+#a The contacts bounce for a few milliseconds. …
+#qe
+#exame
+```
+
+### One question at a time
+
+With `paged`, an exam shows one question at a time.
+
+#exam[Ohm's law](paged, pass 50%)
+#q Which formula is Ohm's law?
+#mc
+[x] `U = R * I`
+[ ] `U = R / I`
+[ ] `P = U * I`
+#explain `P = U * I` is the power.
+#qe
+
+#q 12 V across 4 Ω: how much current flows?
+#input(3) A
+#hint Solve `U = R * I` for `I`.
+#qe
+
+#q The unit of resistance is the {{ohm; Ω}}, and the unit of current is the {{ampere; amp; A}}.
+#qe
+#exame
+
+```
+#exam[Ohm's law](paged, pass 50%)
+```
 
 That's everything. Happy converting!
