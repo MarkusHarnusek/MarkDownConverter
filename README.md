@@ -18,6 +18,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 - **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags.
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
 - **Knowledge Structure**: Boxes for definitions, theorems, examples, summaries and more, a table of contents, a glossary, and links between notes. See [Knowledge Structure](#knowledge-structure).
+- **Math**: Formulas in LaTeX, derivations, matrices, function graphs, geometry, truth tables, unit conversions and chemical equations. See [Math](#math).
 - **Self-Testing**: Flash card collections, questions with hints and solutions, and exams without a time limit that score themselves. See [Self-Testing](#self-testing).
 
 ## The `.mdp` File Format
@@ -155,6 +156,95 @@ window.openNote = async (link) => {
 To save checked goals, pass `onGoalChecked` to `createSelfTest` (see [Connecting the Page](#connecting-the-page)). To restore them, set `checked` on the checkboxes after converting: their `data-goal-index` indexes `goals`.
 
 The content is also returned as data: `headings`, `definitions` and `goals`, both by `convertMarkdown` and on `MarkdownConverter` after `convert`.
+
+## Math
+
+Formulas are written in **LaTeX** and become MathML, which browsers draw themselves: there is no script or font to load. The showcase has an example of every element.
+
+| Syntax | Element |
+| --- | --- |
+| `$x^2$` | Formula in a line of text, also in tables, lists, titles and questions |
+| `$$ … $$` | Formula on its own line, or over several lines |
+| `x^2^`, `H~2~O` | Superscript and subscript, without spaces inside |
+| `#formula[Name]` | Formula with a legend of its symbols and units |
+| `#steps` | Derivation: aligned lines, each with a reason |
+| `#matrix` | Matrix from simple rows |
+| `#plot(sin(x), -5..5)` | Function graph |
+| `#geo` | Triangles, angles, circles, vectors… |
+| `#numline(-3..3)` | Number line with intervals |
+| `#truth(A && B)` | Truth table |
+| `#unit(5 km/h -> m/s)` | Unit conversion, also in a line of text |
+| `#chem(2H2 + O2 -> 2H2O)` | Chemical equation, also in a line of text |
+
+Every `#` element takes an optional `[title]`, which puts it in a box like those of the [Knowledge Structure](#knowledge-structure). `#formula` always has one. A mistake is shown in place, is listed in `issues`, and never stops the conversion.
+
+### Formulas
+
+- **Dollar signs**: a price such as "$5 and $10" stays text, because a formula has no space inside its dollars, and no digit behind the last one. Write `\$` for a dollar sign in any case.
+- **Several lines**: `\\` starts a new line in a `$$` formula, and `&` marks where the lines are aligned. A blank line inside `$$` is not possible.
+- **What is supported**: fractions, roots, indices, sums, integrals and limits, `\left…\right`, Greek letters and the usual symbols, functions, accents, `\text`, the alphabets (`\mathbb`, `\mathbf`, `\mathcal`…), the environments `matrix` (all brackets), `cases`, `array`, `aligned` and `gathered`, and `\ce{…}` for chemistry. There are no macros and no packages. An unknown command is reported.
+- **Look**: the font is `--md-font-math`. It must be a font for math, such as Cambria Math or STIX Two Math.
+
+### Blocks
+
+These end with their name plus `e`, and need no end tag when they are a single line:
+
+```text
+#formula[Ohm's law] U = R \cdot I
+U :: Voltage :: V
+R :: Resistance :: \Omega
+I :: Current :: A
+#formulae
+
+#steps
+2x + 4 = 10
+2x = 6 :: subtract 4
+x = 3 :: divide by 2
+#stepse
+
+#matrix(square) A =
+1 2 | 3
+4 5 | 6
+#matrixe
+
+#numline(-5..5)
+x > -2 :: first inequality
+[-1, 3) :: second
+#numlinee
+```
+
+- **`#formula`**: below the formula, a line per symbol: `symbol :: meaning :: unit`. The unit is optional.
+- **`#steps`**: `formula :: reason`. The lines are aligned at their first relation outside brackets, such as `=` or `\le`, or at an `&`.
+- **`#matrix`**: cells are separated by spaces, or by commas if one contains a space; `|` draws a line between columns. The brackets are `round`, `square`, `det` or `plain`. On one line, `;` separates the rows: `#matrix A = 1 2; 3 4`.
+- **`#numline`**: each line is an interval (`[-1, 2)`, `]0, 1]`, `(-inf, 3]`), a set `{1, 2}`, or an inequality (`-1 < x <= 2`), with an optional label.
+
+### Geometry
+
+```text
+#geo[A right triangle](grid)
+triangle A(0, 0) B(4, 0) C(4, 3) :: $a$, $b$, $c$
+angle B A C :: $\alpha$
+#geoe
+```
+
+One shape per line, with an optional label. A point has its position where it is first used, and after that its name, which starts with a capital letter, is enough. `(grid)` adds axes and a grid.
+
+| Shape | |
+| --- | --- |
+| `point A(1, 2)` | One or more points |
+| `segment A B`, `line A B` | A line between two points, or beyond them |
+| `vector (0, 0) (3, 2)` | An arrow. With one point, it starts at the origin |
+| `triangle A B C`, `triangle 3 4 5` | From its corners, or from its sides a, b and c. Labels: `a, b, c`, opposite the corners |
+| `polygon A B C D` | Labels: its sides, starting at the first corner |
+| `circle M(0, 0) 2` | Center and radius. A label also draws the radius |
+| `angle A B C` | The angle at `B`. Without a label, it shows its size |
+
+### Graphs, Logic, Units and Chemistry
+
+- **`#plot(f(x) = x^2, 2x + 1, -3..3, -1..9)`**: up to four functions, then the range of x (-10 to 10 if left out), and optionally that of y. It knows `sin`, `cos`, `tan`, their inverses, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `exp`, `ln`, `log` (base 10), `log2`, `abs`, `floor`, `ceil`, `round`, `sign`, `min`, `max`, `pi` and `e`. A range written with `pi` is numbered in multiples of it.
+- **`#truth(A && !B, A -> B)`**: up to five variables. The operators are `&&`, `||`, `!`, `^` (exclusive or), `->` and `<->`, or the words `and`, `or`, `not`, `xor`, `nand`, `nor` and `xnor`.
+- **`#unit(20 °C -> °F)`**: SI units with their prefixes, and common others (`km/h`, `mph`, `bar`, `kWh`, `eV`, `rpm`, `KiB`, `in`, `lb`…). Units are combined with spaces, `/`, brackets and exponents: `J/(kg K)`, `m/s^2`. A result that had to be rounded, to six digits, has an ≈.
+- **`#chem(...)`**: numbers become indices, and a sign directly behind a formula its charge: `Na+`, `SO4^2-`. The arrows are `->`, `<-`, `<->` and `<=>`, with text above and below as in `->[heat][catalyst]`. Also `(aq)`, `(s)`, `(l)`, `(g)`, `^14_6C` for isotopes, and a `v` or `^` standing alone for a precipitate or a gas. It does not check whether an equation is balanced.
 
 ## Self-Testing
 

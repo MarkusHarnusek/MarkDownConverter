@@ -8,8 +8,8 @@ A browser Markdown → styled HTML converter with custom syntax extensions, writ
 
 - `app/src/index.ts` — the library's public entry point: `MarkdownConverter` (default and named export), the standalone functions and the types.
 - `app/src/types/` — public types, no code.
-- `app/src/core/` — the engines: block, line and inline parsers, the `#codefs` tokenizer and highlighter, `escapeHtml`, the keyword list and the icon URLs.
-- `app/src/elements/` — one module per markdown construct: how to detect it and how to render it. Inline constructs are in `elements/inline/`, questions, exams and flash cards in `elements/self-test/`, the structure boxes (`#def`, `#thm`, `#toc`…) in `elements/knowledge/`.
+- `app/src/core/` — the engines: block, line and inline parsers, the `#codefs` tokenizer and highlighter, `escapeHtml`, the keyword list and the icons. `core/math/` holds those for math: LaTeX to MathML, expressions, logic, units and chemistry, all without HTML around them.
+- `app/src/elements/` — one module per markdown construct: how to detect it and how to render it. Inline constructs are in `elements/inline/`, questions, exams and flash cards in `elements/self-test/`, the structure boxes (`#def`, `#thm`, `#toc`…) in `elements/knowledge/`, formulas and figures in `elements/math/`.
 - `app/src/runtime/` — the browser code behind the self-testing elements (checking, scoring, decks, drag and drop). `createSelfTest` is its only export from the library. The only part that uses the DOM.
 - `app/src/markdown-styles.css` — all styling, including the light/dark theme variables.
 - `app/index.html`, `app/src/main.ts`, `app/src/showcase.mdp`, `app/src/vite-env.d.ts`, `app/public/showcase/` — the showcase (editor + live preview). Not part of the library.
@@ -27,7 +27,7 @@ From `app/`: `npm run dev` serves the showcase and opens it; `npm run typecheck`
 - Blocks that hold other markdown are the other exception. `core/block-tags.ts` is the shared way to parse them: `readBlock` takes the lines from `#name` to `#namee`, `splitSections` splits them at the tags inside, matched by full name, and code is skipped by `CodeTracker`, which must mirror what `BlockParser` treats as code. The element renders the block and converts the markdown inside with `context.renderBlocks`, a nested `BlockParser`. A new block of this kind is an entry in `BLOCKS`, a module, and an entry in `BLOCK_RENDERERS`.
 - `ConversionContext` (`core/conversion-context.ts`) is shared by all parsers of one conversion: `codeBlocks`, `headings`, `questions`, `exams`, `cardSets`, `definitions`, `goals` and `issues` (`context.report(line, message)`).
 - `MarkdownConverter` (`core/markdown-converter.ts`) wraps it: `convert(md, path)` calls `convertMarkdown`, then keeps its data and `currentPageIndex` for the host page.
-- `parseInline` (`core/inline-parser.ts`) applies the rules in `elements/inline/` in a fixed order: blanks first, then note links, images before links, bold before italic, inline code last. It does not escape HTML; new elements use `parseEscapedInline` for text on their tag lines.
+- `parseInline` (`core/inline-parser.ts`) puts formulas aside with `protectMath` (`elements/inline/math.ts`), applies the rules in `elements/inline/` in a fixed order, then puts the formulas back: blanks first, then note links, images before links, bold before italic, inline code last. It does not escape HTML; new elements use `parseEscapedInline` for text on their tag lines.
 - `#codefs` highlighting: `tokenizeLine` (`core/tokenizer.ts`) classifies each token as a `TokenKind`, and `highlightCode` (`core/highlighter.ts`) maps kinds to `markdown-code-…` classes. Escaping happens there, not when lines are accumulated.
 - Signature blocks (the `#ih/#ib`, `#+h/#+b`, `#wh/#wb`, `#-h/#-b` message blocks) take two passes, both in `elements/signature.ts`: tag lines become `SIGNATURE_START:type:part:content` marker lines in the HTML, then `groupSignatureBlocks` merges each run of markers of one type into a block. Fields are split on `:`, so a colon in the content truncates it.
 - Consecutive `#src[desc](link)` lines are buffered in `pendingSources` and emitted as one collapsible group by `renderSources`.
@@ -38,6 +38,15 @@ Structure boxes (`elements/knowledge/`):
 - A box with text on its tag line and no end tag is only that line (`canBeLine`).
 - `#toc` and `#glossary` list what may come later, so `context.defer` leaves a placeholder that `insertDeferred` fills in at the end. `[[#Heading]]` links get their target after that, in `linkHeadings`.
 - What a question adds to the context while its blanks are swapped out must be cleaned in `QuestionBlanks.clearFromContext`.
+
+Math (`$…$`, `$$`, `#plot`, `#geo`…):
+- `latexToMathml` (`core/math/latex.ts`) is our own compiler for a subset of LaTeX, so there is still no runtime dependency; the browser draws the MathML. A new symbol is an entry in `latex-symbols.ts`. MathML Core has no `mathvariant` (but `normal`), `columnalign` or `menclose`: use Unicode letters and CSS classes. Accents are not marked `accent="true"`, because Chrome then draws them into the letter.
+- What is wrong is thrown as a `MathError`. `renderMath` (`elements/math/frame.ts`) catches it, reports it, and shows it in place; with a `[title]` it adds the box. Inline rules do not know their line, so `renderInlineError` marks the mistake in the HTML and `reportInlineErrors` reports it at the end.
+- The other elements produce LaTeX where they can (`chemistryToLatex`, `convertUnits`, the `latex` of an `Expression`). Expressions are parsed, never run as code; tables looked up by a name from the source are `Map`s, so `constructor` is not found in them.
+- `PROTECTED_SOURCE` is the one pattern for what counts as an inline formula; blanks, tables (`hidePipes`) and plain text use it too. `$$` blocks are recognized by `CodeTracker`, and end at a blank line when the `$$` is missing.
+- Blocks marked `isMath` in `core/block-tags.ts` have lines that are not markdown. `#plot`, `#truth`, `#unit` and `#chem` are single lines, in `MATH_LINE_RENDERERS`.
+- Figures are SVG with classes only, no colors. Series use `--md-plot-1` to `-4` and a dash pattern each: keep both, since the colors alone do not differ enough for color-blind readers.
+- MathML in a message block must not contain a colon, so it is written as `&#58;`.
 
 Self-testing (`#q`, `#exam`, `#cards`, `{{blank}}`):
 - The right answers are in data attributes that `elements/self-test/answers.ts` writes and `runtime/parts.ts` reads: change them together. The runtime knows nothing else, so it survives any re-render.
@@ -58,7 +67,7 @@ Details that span files:
 
 ## Docs
 
-`README.md` documents the custom syntax (image scaling, message blocks, `#cal`, `#codefs/#codefe`, `#src[]()`, knowledge structure, self-testing). Update it when adding or changing syntax.
+`README.md` documents the custom syntax (image scaling, message blocks, `#cal`, `#codefs/#codefe`, `#src[]()`, knowledge structure, math, self-testing). Update it when adding or changing syntax.
 
 ## Rules regarding versioning (git)
 

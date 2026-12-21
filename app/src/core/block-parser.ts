@@ -1,6 +1,6 @@
 import type { ConversionResult, Source } from "../types/index.ts";
-import type { Block, BlockName, SourceLines } from "./block-tags.ts";
-import { parseTag, readBlock } from "./block-tags.ts";
+import type { Block, BlockName, MathLineName, Section, SourceLines } from "./block-tags.ts";
+import { parseTag, readBlock, readFormula } from "./block-tags.ts";
 import { ConversionContext } from "./conversion-context.ts";
 import { findHeading } from "./headings.ts";
 import { toPlainText } from "./plain-text.ts";
@@ -23,6 +23,19 @@ import {
 	renderOrderedListItem,
 	renderUnorderedListItem,
 } from "../elements/list.ts";
+import { reportInlineErrors } from "../elements/math/error.ts";
+import {
+	renderChemistry,
+	renderFormulaBlock,
+	renderMatrix,
+	renderNamedFormula,
+	renderSteps,
+	renderUnit,
+} from "../elements/math/formula.ts";
+import { renderGeometry } from "../elements/math/geometry.ts";
+import { renderNumberLine } from "../elements/math/number-line.ts";
+import { renderPlot } from "../elements/math/plot.ts";
+import { renderTruthTable } from "../elements/math/truth-table.ts";
 import { splitMeta } from "../elements/meta.ts";
 import { renderCardRun, renderCardSet } from "../elements/self-test/cards.ts";
 import { renderExam } from "../elements/self-test/exam.ts";
@@ -36,7 +49,7 @@ import { parseLine } from "./line-parser.ts";
 const BODY_OPEN = '<div class="markdown-body">';
 const BODY_CLOSE = "</div>";
 
-/** The elements that hold other markdown, by tag. */
+/** The elements that run up to an end tag, by tag. */
 const BLOCK_RENDERERS: Readonly<Record<BlockName, (block: Block, context: ConversionContext) => string>> = {
 	q: (block, context) => renderQuestion(block, context),
 	exam: renderExam,
@@ -53,14 +66,29 @@ const BLOCK_RENDERERS: Readonly<Record<BlockName, (block: Block, context: Conver
 	ex: renderExample,
 	mistake: renderMistake,
 	goals: renderGoals,
+	formula: renderNamedFormula,
+	steps: renderSteps,
+	matrix: renderMatrix,
+	geo: renderGeometry,
+	numline: renderNumberLine,
 };
+
+/** The math elements that are a single line, by tag. */
+const MATH_LINE_RENDERERS: ReadonlyMap<string, (section: Section, context: ConversionContext) => string> = new Map(
+	Object.entries<(section: Section, context: ConversionContext) => string>({
+		plot: renderPlot,
+		truth: renderTruthTable,
+		unit: renderUnit,
+		chem: renderChemistry,
+	} satisfies Record<MathLineName, unknown>),
+);
 
 /**
  * Converts markdown to HTML in a single pass over its lines.
  *
  * A `#meta` section at the top is read into `meta` and left out of the HTML.
  *
- * Outside code, a line that opens a question, an exam, flash cards or a structure box takes
+ * Outside code, a line that opens a question, an exam, flash cards, a structure box or math takes
  * every line up to its end tag: that element renders them, and converts the markdown inside with
  * a parser of its own.
  *
@@ -85,6 +113,7 @@ export function convertMarkdown(md: string): ConversionResult {
 		if (!heading) context.report(findNoteLinkLine(md, text), `This page has no heading "${text}" to link to.`);
 		return heading?.id ?? null;
 	});
+	reportInlineErrors(html, (source, message) => context.report(findLine(md, (line) => line.includes(source)), message));
 
 	return {
 		html: `${BODY_OPEN}\n${html}\n${BODY_CLOSE}`,
@@ -105,7 +134,12 @@ export function convertMarkdown(md: string): ConversionResult {
 /** The links are found in the HTML, which has no line numbers: this looks one up in the source. */
 function findNoteLinkLine(md: string, heading: string): number {
 	const targets = (line: string) => [...line.matchAll(/\[\[\s*#([^\[\]]+)\]\]/g)].map(([, text = ""]) => text.trim());
-	return Math.max(md.split("\n").findIndex((line) => targets(line).includes(heading)), 0) + 1;
+	return findLine(md, (line) => targets(line).includes(heading));
+}
+
+/** The number of the first line that fits, or 1. */
+function findLine(md: string, fits: (line: string) => boolean): number {
+	return Math.max(md.split("\n").findIndex(fits), 0) + 1;
 }
 
 function renderBlocks(source: SourceLines, context: ConversionContext): string {
@@ -152,8 +186,8 @@ class BlockParser {
 	}
 
 	/**
-	 * Renders the block that starts at line `start` when it is one that holds other markdown, or
-	 * lists the headings or definitions. Returns the index of the line after it, or null.
+	 * Renders the block that starts at line `start` when it is one that holds other markdown, lists
+	 * the headings or definitions, or is math. Returns the index of the line after it, or null.
 	 */
 	private parseContainer(start: number): number | null {
 		if (this.inFormattedCode || this.inCalculation || this.inCodeBlock) return null;
@@ -172,6 +206,23 @@ class BlockParser {
 			const { html, end } = renderCardRun(this.source, start, this.context);
 			this.html.push(html);
 			return end;
+		}
+
+		const formula = readFormula(this.source, start);
+		if (formula) {
+			this.closeContent();
+			this.html.push(renderFormulaBlock(formula.source, this.source.firstLine + start, formula.closed, this.context));
+			return formula.end;
+		}
+
+		const renderMathLine = MATH_LINE_RENDERERS.get(tag?.name ?? "");
+		// With text behind it, a conversion or an equation is part of a sentence.
+		const isInSentence = (tag?.name === "unit" || tag?.name === "chem") && tag.content !== "" && tag.title === null;
+		if (renderMathLine && tag && tag.options !== null && !isInSentence) {
+			const line = this.source.firstLine + start;
+			this.closeContent();
+			this.html.push(renderMathLine({ tag, line, lines: [], firstLine: line + 1 }, this.context));
+			return start + 1;
 		}
 
 		const block = readBlock(this.source, start);

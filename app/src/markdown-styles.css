@@ -16,6 +16,7 @@
 	/* Typography */
 	--md-font-sans: "league-spartan", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 	--md-font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+	--md-font-math: "Cambria Math", "STIX Two Math", "Latin Modern Math", "Noto Sans Math", math, serif; /* Formulas */
 	--md-line-height: 1.65;
 	--md-line-height-tight: 1.25;
 	--md-line-height-code: 1.6;
@@ -91,6 +92,12 @@
 	--md-syntax-string: #a13d00;
 	--md-syntax-object: #123f78;
 	--md-syntax-property: #5c5d00;
+
+	/* Functions and sets in figures. Each also has a dash pattern: no four colors differ for everyone. */
+	--md-plot-1: #1a56c7;
+	--md-plot-2: #c2570c;
+	--md-plot-3: #1b7f4d;
+	--md-plot-4: #9a2a9e;
 }
 
 :root.dark-mode {
@@ -116,6 +123,11 @@
 	--md-syntax-string: #e8a07a;
 	--md-syntax-object: #a9c8ff;
 	--md-syntax-property: #d6d6a4;
+
+	--md-plot-1: #5b8ff5;
+	--md-plot-2: #d98029;
+	--md-plot-3: #14907c;
+	--md-plot-4: #d9609e;
 }
 
 /* === Base === */
@@ -264,6 +276,13 @@ h6.markdown-heading {
 
 .markdown-link:hover {
 	text-decoration-thickness: 2px;
+}
+
+/* Raised and lowered without making their line taller. */
+.markdown-subscript,
+.markdown-superscript {
+	font-size: 0.75em;
+	line-height: 0;
 }
 
 /*
@@ -863,6 +882,310 @@ h6.markdown-heading {
 
 .markdown-glossary-entry > dd {
 	margin: 0;
+}
+
+/*
+ * === Math ===
+ * Formulas are MathML, which the browser draws. Every element is centered, and scrolls when it is
+ * wider than the page. With a title, an element is in a structure box.
+ */
+.markdown-math {
+	font-family: var(--md-font-math);
+	font-size: 1.05em;
+}
+
+.markdown-math-block {
+	overflow-x: auto;
+	overflow-y: hidden; /* Tall formulas reach a little beyond their box, which is not worth a scrollbar */
+	padding: var(--md-space-1) 0;
+}
+
+.markdown-math-block > * {
+	margin-right: auto;
+	margin-left: auto;
+}
+
+.markdown-math-block > .markdown-math {
+	width: fit-content;
+	font-size: 1.15em;
+}
+
+/* A mistake: the source as written, then what is wrong with it. */
+.markdown-math-error {
+	color: var(--md-negative);
+	font-size: var(--md-text-sm);
+}
+
+.markdown-math-error > .markdown-code {
+	background-color: color-mix(in srgb, currentColor var(--md-tint), transparent);
+}
+
+/* --- Parts of formulas --- */
+.markdown-math mtd {
+	padding: 0.25em 0.5em;
+}
+
+.markdown-math mtr > mtd:first-child {
+	padding-left: 0;
+}
+
+.markdown-math mtr > mtd:last-child {
+	padding-right: 0;
+}
+
+.markdown-math .markdown-math-left {
+	text-align: left;
+}
+
+.markdown-math .markdown-math-right {
+	text-align: right;
+}
+
+/* The relation brings the space around it. The next pair of columns is further away. */
+.markdown-math-aligned > mtr > .markdown-math-right {
+	padding-right: 0;
+}
+
+.markdown-math-aligned > mtr > .markdown-math-left {
+	padding-left: 0;
+}
+
+.markdown-math-aligned > mtr > .markdown-math-left + .markdown-math-right {
+	padding-left: 2em;
+}
+
+.markdown-math-cases > mtr > mtd + mtd {
+	padding-left: 1em;
+}
+
+.markdown-math .markdown-math-divider {
+	border-left: var(--md-border-width) solid currentColor;
+}
+
+.markdown-math .markdown-math-boxed {
+	border: var(--md-border-width) solid currentColor;
+}
+
+.markdown-math .markdown-math-boxed > mtr > mtd {
+	padding: 0.35em 0.5em;
+}
+
+.markdown-math-overline {
+	padding-top: 0.1em;
+	border-top: 0.06em solid currentColor;
+}
+
+.markdown-math-underline {
+	padding-bottom: 0.1em;
+	border-bottom: 0.06em solid currentColor;
+}
+
+/* --- #steps --- */
+.markdown-derivation {
+	border-collapse: collapse;
+}
+
+.markdown-derivation td {
+	padding: var(--md-space-1) 0;
+	vertical-align: baseline;
+}
+
+.markdown-derivation .markdown-derivation-left {
+	text-align: right;
+	white-space: nowrap;
+}
+
+.markdown-derivation .markdown-derivation-right {
+	white-space: nowrap;
+}
+
+.markdown-derivation .markdown-derivation-reason {
+	min-width: 8rem;
+	padding-left: var(--md-space-6);
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+}
+
+/* --- #formula: the legend below it --- */
+.markdown-legend {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: var(--md-space-1) var(--md-space-4);
+	margin: var(--md-space-2) 0 0;
+	padding-top: var(--md-space-3);
+	border-top: var(--md-border-width) solid var(--md-border);
+}
+
+.markdown-legend-entry {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	align-items: baseline;
+}
+
+.markdown-legend-entry > dd {
+	margin: 0;
+}
+
+.markdown-legend-unit {
+	color: var(--md-text-muted);
+}
+
+/* --- #truth --- */
+.markdown-truth-table :is(.markdown-table-header, .markdown-table-cell) {
+	padding: var(--md-space-1) var(--md-space-4);
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-truth-table [data-value="0"] {
+	color: var(--md-text-muted);
+}
+
+.markdown-truth-table .markdown-truth-result {
+	border-left-color: var(--md-text-muted);
+}
+
+.markdown-truth-table .markdown-truth-result[data-value="1"] {
+	background-color: var(--md-surface);
+	font-weight: 600;
+}
+
+/*
+ * --- Figures: #plot, #geo and #numline ---
+ * They shrink with the page. Shapes have the text color; what a figure is about has a plot color.
+ */
+.markdown-plot-1 {
+	--md-series: var(--md-plot-1);
+}
+
+.markdown-plot-2 {
+	--md-series: var(--md-plot-2);
+	--md-dash: 10 5;
+}
+
+.markdown-plot-3 {
+	--md-series: var(--md-plot-3);
+	--md-dash: 2 5;
+}
+
+.markdown-plot-4 {
+	--md-series: var(--md-plot-4);
+	--md-dash: 12 5 2 5;
+}
+
+.markdown-figure {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.markdown-figure-grid {
+	stroke: var(--md-border);
+}
+
+.markdown-figure-axis {
+	stroke: var(--md-text-muted);
+}
+
+.markdown-figure-axis-tip {
+	fill: var(--md-text-muted);
+}
+
+.markdown-figure-text {
+	fill: var(--md-text-muted);
+	font-family: var(--md-font-sans);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Pixels of the figure, not rem: a label shrinks together with what it names. */
+.markdown-figure-label {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	font-size: 16px;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.markdown-figure-curve {
+	fill: none;
+	stroke: var(--md-series);
+	stroke-width: 2;
+	stroke-dasharray: var(--md-dash, none);
+}
+
+.markdown-figure-line {
+	fill: none;
+	stroke: var(--md-text);
+	stroke-width: 1.5;
+}
+
+.markdown-figure-area {
+	fill: var(--md-surface);
+}
+
+.markdown-figure-point {
+	fill: var(--md-text);
+}
+
+.markdown-figure-angle,
+.markdown-figure-vector {
+	fill: none;
+	stroke: var(--md-plot-1);
+	stroke-width: 1.5;
+}
+
+.markdown-figure-vector {
+	stroke-width: 2;
+}
+
+.markdown-figure-vector-tip {
+	fill: var(--md-plot-1);
+}
+
+.markdown-figure-interval {
+	stroke: var(--md-series);
+	stroke-width: 4;
+	stroke-linecap: butt;
+}
+
+.markdown-figure-tip,
+.markdown-figure-end {
+	fill: var(--md-series);
+}
+
+.markdown-figure-end {
+	stroke: var(--md-series);
+	stroke-width: 2;
+}
+
+.markdown-figure-end-open {
+	fill: var(--md-bg);
+}
+
+.markdown-plot-legend {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--md-space-1) var(--md-space-6);
+	margin: 0;
+	padding: var(--md-space-2) 0 0;
+	list-style: none;
+}
+
+.markdown-plot-legend > li {
+	display: flex;
+	align-items: center;
+	gap: var(--md-space-2);
+}
+
+.markdown-plot-sample {
+	flex: none;
 }
 
 /*

@@ -54,4 +54,13 @@ export const ICONS: Readonly<Record<IconName, string>> = {
 	glossary: icon('<path d="M12 6.5c-1.5-1.5-4-2-9-2V18c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2V4.5c-5 0-7.5.5-9 2zM12 6.5V20"/>'),
 	prereq: icon('<path d="M5.5 21V3.5M5.5 4.5h13L16 8.75 18.5 13h-13"/>'),
 	note: icon('<path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM13 3v6h6"/>'),
+	formula: icon('<path d="M3 13.5h2.5l3 6.5L12.5 4H21M14.5 10.5l5 6.5M19.5 10.5l-5 6.5"/>'),
+	steps: icon('<path d="M3 20h5v-5h5v-5h5V5h3"/>'),
+	matrix: icon('<path d="M7.5 3.5h-4v17h4M16.5 3.5h4v17h-4M9.5 8.5v.01M14.5 8.5v.01M9.5 15.5v.01M14.5 15.5v.01"/>'),
+	plot: icon('<path d="M4 3.5V20h16.5M8 15.5c3 0 3.25-9 6-9s3 5 6 5"/>'),
+	geo: icon('<path d="M3.5 19.5L17 4.5l3.5 15zM10.5 19.5a7 7 0 0 0-2.3-5.2"/>'),
+	numline: icon('<path d="M2.5 12h19M6 8.5v7M18 8.5v7"/><circle cx="12" cy="12" r="2.75" fill="currentColor" stroke="none"/>'),
+	truth: icon('<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M14 3v18"/>'),
+	unit: icon('<rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M7.25 7v4M12 7v5M16.75 7v4"/>'),
+	chem: icon('<path d="M8 3h8M9.5 3v6.5l-5.1 8.6A2 2 0 0 0 6.1 21h11.8a2 2 0 0 0 1.7-2.9l-5.1-8.6V3M7.25 14.5h9.5"/>'),
 };

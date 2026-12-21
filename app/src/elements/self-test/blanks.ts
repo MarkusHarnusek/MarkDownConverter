@@ -1,6 +1,6 @@
 import type { SourceLines } from "../../core/block-tags.ts";
 import type { ConversionContext } from "../../core/conversion-context.ts";
-import { CodeTracker } from "../../core/block-tags.ts";
+import { CodeTracker, readMathBlock } from "../../core/block-tags.ts";
 import { BLANK_PATTERN } from "../inline/blank.ts";
 import { renderTypedInput } from "./typed-input.ts";
 
@@ -39,8 +39,13 @@ export class QuestionBlanks {
 
 	hideInLines(source: SourceLines): SourceLines {
 		const code = new CodeTracker();
-		const lines = source.lines.map((line) => {
-			if (!code.isCode(line)) return this.hideInText(line);
+		let mathEnd = 0;
+		const lines = source.lines.map((line, i) => {
+			const kind = code.kindOf(line);
+			if (kind === null && i >= mathEnd) mathEnd = readMathBlock(source, i)?.end ?? 0;
+			// In LaTeX, double braces are two groups.
+			if (kind === "formula" || i < mathEnd) return line;
+			if (kind === null) return this.hideInText(line);
 			return line.replace(/\{\{([^{}]+)\}\}/g, (_match, answer: string) => this.add(answer, true));
 		});
 		return { ...source, lines };

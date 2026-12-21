@@ -3,7 +3,7 @@ import type { ConversionContext } from "../../core/conversion-context.ts";
 import { ICONS } from "../../core/icons.ts";
 import { parseEscapedInline } from "../../core/inline-parser.ts";
 
-/** The boxes that give notes a structure, by tag, and what their heading says. */
+/** The boxes that give notes a structure, and those of titled math elements, by tag, and what their heading says. */
 const BOX_LABELS = {
 	def: "Definition",
 	fold: "Details",
@@ -19,6 +19,15 @@ const BOX_LABELS = {
 	toc: "Contents",
 	glossary: "Glossary",
 	prereq: "What to know first",
+	formula: "Formula",
+	steps: "Derivation",
+	matrix: "Matrix",
+	plot: "Graph",
+	geo: "Figure",
+	numline: "Number line",
+	truth: "Truth table",
+	unit: "Conversion",
+	chem: "Reaction",
 } as const;
 
 export type BoxName = keyof typeof BOX_LABELS;

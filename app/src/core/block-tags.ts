@@ -2,6 +2,7 @@ import { isCalculationDelimiter } from "../elements/calculation.ts";
 import { isCodeFence } from "../elements/code-block.ts";
 import { isFormattedCodeEnd, matchFormattedCodeStart } from "../elements/formatted-code-block.ts";
 import { isHeading } from "../elements/heading.ts";
+import { isBlankLine } from "../elements/paragraph.ts";
 
 /*
  * The shared way to parse blocks that hold other markdown. A block runs from `#name` to `#namee`
@@ -13,10 +14,11 @@ import { isHeading } from "../elements/heading.ts";
  *     #qe                     ← end tag
  *
  * Tags start their line, and are matched by their full name, so `#ex` and `#exam` stay distinct.
- * Tags inside code (#codefs, ``` and #cal) are text.
+ * Tags inside code (#codefs, ``` and #cal) and formulas ($$) are text.
  *
  * The boxes of elements/knowledge/ can also be a single line, `#key The text`: they need their
- * end tag only when more lines belong to them.
+ * end tag only when more lines belong to them. So can the blocks of elements/math/, whose lines are
+ * not markdown: each is a formula, a row or a shape.
  */
 
 /** A line that starts with `#name`, `#name[title]`, `#name(options)` or `#name[title](options)`. */
@@ -57,10 +59,15 @@ const BOX_SECTIONS: Readonly<Partial<Record<(typeof BOX_TAGS)[number], readonly 
 	ex: ["solution", "step"],
 	mistake: ["wrong", "right", "explain"],
 };
-const TITLED_TAGS: ReadonlySet<string> = new Set(["exam", "cards", "toc", "glossary", ...BOX_TAGS]);
+/** The blocks of elements/math/. */
+const MATH_TAGS = ["formula", "steps", "matrix", "geo", "numline"] as const;
+/** The tags that are always a single line, with everything in their brackets. */
+const MATH_LINE_TAGS = ["plot", "truth", "unit", "chem"] as const;
+const TITLED_TAGS: ReadonlySet<string> = new Set(["exam", "cards", "toc", "glossary", ...BOX_TAGS, ...MATH_TAGS, ...MATH_LINE_TAGS]);
 
-/** The blocks that hold other markdown. */
-export type BlockName = "q" | "cards" | "exam" | (typeof BOX_TAGS)[number];
+/** The blocks that run up to an end tag. */
+export type BlockName = "q" | "cards" | "exam" | (typeof BOX_TAGS)[number] | (typeof MATH_TAGS)[number];
+export type MathLineName = (typeof MATH_LINE_TAGS)[number];
 
 interface BlockRule {
 	/** The tags that split the block into sections. */
@@ -69,6 +76,8 @@ interface BlockRule {
 	endedBy: ReadonlySet<string>;
 	/** Without an end tag, a tag with text on its line is a block of that one line. */
 	canBeLine?: boolean;
+	/** Its lines are not markdown. Without an end tag, it also ends at a blank line. */
+	isMath?: boolean;
 }
 
 const BLOCKS: ReadonlyMap<string, BlockRule> = new Map<BlockName, BlockRule>([
@@ -84,6 +93,10 @@ const BLOCKS: ReadonlyMap<string, BlockRule> = new Map<BlockName, BlockRule>([
 	...BOX_TAGS.map((name): [BlockName, BlockRule] => [
 		name,
 		{ sections: new Set(BOX_SECTIONS[name]), endedBy: new Set([name]), canBeLine: true },
+	]),
+	...MATH_TAGS.map((name): [BlockName, BlockRule] => [
+		name,
+		{ sections: new Set(), endedBy: new Set(["q", "exam", "cards", ...BOX_TAGS, ...MATH_TAGS]), canBeLine: true, isMath: true },
 	]),
 ]);
 
@@ -128,39 +141,80 @@ export function splitOptions(options: string | null): string[] {
 		.filter((option) => option !== "");
 }
 
-/** Tells apart the lines inside code, where tags are text. Give it every line in order. */
-export class CodeTracker {
-	private inside: "formatted" | "calculation" | "fence" | null = null;
+/** A formula on one line, or the first line of a longer one. Text behind it makes it part of a paragraph. */
+const FORMULA_LINE_PATTERN = /^\$\$(?:\\.|[^\\$])+\$\$\s*$/;
+const FORMULA_START_PATTERN = /^\$\$(?!.*\$\$)/;
+const FORMULA_END_PATTERN = /\$\$\s*$/;
 
-	/** Whether `line` is inside a code block, or opens or closes one. */
+type CodeKind = "formatted" | "calculation" | "fence" | "formula";
+
+/** Tells apart the lines inside code and formulas, where tags are text. Give it every line in order. */
+export class CodeTracker {
+	private inside: CodeKind | null = null;
+
+	/** Whether the last line leaves a block open. */
+	get isOpen(): boolean {
+		return this.inside !== null;
+	}
+
+	/** Whether `line` is inside a code block or formula, or opens or closes one. */
 	isCode(line: string): boolean {
+		return this.kindOf(line) !== null;
+	}
+
+	/** What the block is that `line` belongs to, or null. */
+	kindOf(line: string): CodeKind | null {
+		const isTag = STRUCTURE_TAGS.has(parseTag(line)?.name ?? "");
 		// Code that a tag line mentions, such as `#hint Use #codefs(c)`, is not a block.
-		if (this.inside === null && STRUCTURE_TAGS.has(parseTag(line)?.name ?? "")) return false;
+		if (this.inside === null && isTag) return null;
 
 		switch (this.inside) {
 			case "formatted":
 				if (isFormattedCodeEnd(line)) this.inside = null;
-				return true;
+				return "formatted";
 			case "calculation":
 				if (isCalculationDelimiter(line)) this.inside = null;
-				return true;
+				return "calculation";
 			case "fence":
 				if (isCodeFence(line)) this.inside = null;
-				return true;
+				return "fence";
+			case "formula":
+				// Without its end, a formula stops here, so that it does not swallow the page.
+				if (isTag || isBlankLine(line) || isHeading(line)) {
+					this.inside = null;
+					return null;
+				}
+				if (FORMULA_END_PATTERN.test(line)) this.inside = null;
+				return "formula";
 			case null:
 				if (matchFormattedCodeStart(line) !== null) this.inside = "formatted";
 				else if (isCalculationDelimiter(line)) this.inside = "calculation";
 				else if (isCodeFence(line)) this.inside = "fence";
-				return this.inside !== null;
+				else if (FORMULA_LINE_PATTERN.test(line)) return "formula";
+				else if (FORMULA_START_PATTERN.test(line)) this.inside = "formula";
+				return this.inside;
 		}
 	}
+}
+
+/** Reads the `$$` formula that starts at `lines[start]`, or returns null. `end` is the index of the line after it. */
+export function readFormula({ lines }: SourceLines, start: number): { source: string; end: number; closed: boolean } | null {
+	const code = new CodeTracker();
+	let end = start;
+	do {
+		if (code.kindOf(lines[end] ?? "") !== "formula") break;
+		end++;
+	} while (code.isOpen && end < lines.length);
+	if (end === start) return null;
+	const source = lines.slice(start, end).join("\n");
+	return { source, end, closed: FORMULA_END_PATTERN.test(source) && source.trim() !== "$$" };
 }
 
 /**
  * Reads the block that starts at `source.lines[start]`, or returns null when none does. A block
  * without its end tag ends before the next block that cannot be inside it, and otherwise at the
  * next heading (an exam: at the end), so that one missing tag does not swallow the page. A box
- * with text on its line is then only that line.
+ * with text on its line is then only that line, and so is a number line with only its range.
  */
 export function readBlock(source: SourceLines, start: number): Block | null {
 	const { lines, firstLine } = source;
@@ -178,7 +232,8 @@ export function readBlock(source: SourceLines, start: number): Block | null {
 	});
 
 	const code = new CodeTracker();
-	let firstHeading: number | null = null;
+	/** Where a block without its end tag stops, at the latest. */
+	let firstStop: number | null = null;
 	let end = lines.length;
 
 	for (let i = start + 1; i < lines.length; i++) {
@@ -190,10 +245,18 @@ export function readBlock(source: SourceLines, start: number): Block | null {
 			end = i;
 			break;
 		}
-		if (firstHeading === null && tag.name !== "exam" && isHeading(line)) firstHeading = i;
+		const isEnd = (tag.name !== "exam" && isHeading(line)) || (rule.isMath && isBlankLine(line));
+		if (firstStop === null && isEnd) firstStop = i;
 	}
-	if (rule.canBeLine && tag.content !== "") return { ...block(start + 1, false), closed: true };
-	return block(firstHeading ?? end, false);
+	const isLine = tag.content !== "" || (tag.name === "numline" && tag.options !== null);
+	if (rule.canBeLine && isLine) return { ...block(start + 1, false), closed: true };
+	return block(firstStop ?? end, false);
+}
+
+/** The same, but only for the blocks whose lines are not markdown. */
+export function readMathBlock(source: SourceLines, start: number): Block | null {
+	const block = readBlock(source, start);
+	return block && BLOCKS.get(block.tag.name)?.isMath ? block : null;
 }
 
 /**

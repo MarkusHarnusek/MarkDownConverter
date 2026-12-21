@@ -1,11 +1,12 @@
 import { getMainAnswer } from "../../core/answer.ts";
 import { onAction } from "../self-test/action.ts";
+import { PROTECTED_SOURCE } from "./math.ts";
 
 /**
  * `{{answer}}`. Braces inside end the match, so a C initializer such as `{{1, 2}, {3, 4}}` is
- * not a blank. Inline code is matched first, to leave it alone.
+ * not a blank. Inline code and formulas are matched first, to leave them alone.
  */
-export const BLANK_PATTERN = /`[^`]*`|\{\{([^{}]+)\}\}/g;
+export const BLANK_PATTERN = new RegExp(`${PROTECTED_SOURCE}|\\{\\{([^{}]+)\\}\\}`, "g");
 
 /**
  * A blank in normal text: a button that shows its answer. In a question, blanks are typed

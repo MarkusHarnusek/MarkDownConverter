@@ -1,4 +1,5 @@
 import { parseInline } from "../core/inline-parser.ts";
+import { hidePipes, showPipes } from "./inline/math.ts";
 
 /** A row of dashes, colons and whitespace between pipes, such as `| --- | :-: |`. */
 const SEPARATOR_PATTERN = /^\s*\|[\s\-\|:]+\|\s*$/;
@@ -8,9 +9,9 @@ const TABLE_OPEN = '<table class="markdown-table">';
 /** Closes a table that renderTableStart opened. */
 export const TABLE_END: readonly string[] = ["</tbody>", "</table>"];
 
-/** Any line that contains a pipe. */
+/** Any line that contains a pipe outside a formula. */
 export function isTableRow(line: string): boolean {
-	return line.includes("|");
+	return hidePipes(line).includes("|");
 }
 
 export function isTableSeparator(line: string): boolean {
@@ -19,9 +20,9 @@ export function isTableSeparator(line: string): boolean {
 
 /** The trimmed cell contents of a row. Empty cells are dropped, which also drops those outside the outer pipes. */
 export function splitTableCells(line: string): string[] {
-	return line
+	return hidePipes(line)
 		.split("|")
-		.map((cell) => cell.trim())
+		.map((cell) => showPipes(cell.trim()))
 		.filter((cell) => cell.length > 0);
 }
 
