@@ -43,6 +43,11 @@
 	--md-space-4: 1rem;
 	--md-space-6: 1.5rem;
 
+	/* Vertical rhythm between blocks (see "Vertical rhythm" below) */
+	--md-gap: var(--md-space-3); /* Between blocks with no blank line, and under a heading */
+	--md-gap-heading: var(--md-space-6); /* Above a heading */
+	--md-blank-line: calc(var(--md-line-height) * var(--md-text-md)); /* What a blank line (<br>) adds: one line of body text */
+
 	--md-radius-sm: 4px;
 	--md-radius: 6px;
 	--md-border-width: 1px;
@@ -120,10 +125,6 @@
 	box-sizing: border-box;
 }
 
-.markdown-body > :first-child {
-	margin-top: 0;
-}
-
 .markdown-body :focus-visible {
 	outline: 2px solid var(--md-focus);
 	outline-offset: 2px;
@@ -135,9 +136,43 @@
 	height: 1em;
 }
 
+/*
+ * === Vertical rhythm ===
+ * Blocks have no outer margins of their own. Their spacing comes from here:
+ *  - A blank line renders as a <br>, which is always one line of text tall (--md-blank-line).
+ *    It is the same between any two blocks, and two blank lines add two lines.
+ *  - Blocks with no blank line between them are --md-gap apart.
+ *  - A heading has --md-gap-heading above it, and sits --md-gap above what it introduces,
+ *    with or without a blank line after it.
+ *  - Consecutive lines of text stay together, like the lines of one paragraph.
+ */
+.markdown-body > :not(br) + :not(br) {
+	margin-top: var(--md-gap);
+}
+
+.markdown-body > .markdown-paragraph + .markdown-paragraph {
+	margin-top: 0;
+}
+
+.markdown-body > .markdown-heading {
+	margin-top: var(--md-gap-heading);
+}
+
+/*
+ * Pulls the content up by what the blank line adds beyond --md-gap. Not for a heading that
+ * introduces another heading. Without :has(), a heading just sits further above its content.
+ */
+.markdown-body > .markdown-heading:has(+ br + :not(.markdown-heading)) {
+	margin-bottom: calc(var(--md-gap) - var(--md-blank-line));
+}
+
+.markdown-body > :first-child {
+	margin-top: 0;
+}
+
 /* === Headings === */
 .markdown-heading {
-	margin: var(--md-space-6) 0 var(--md-space-2);
+	margin: 0; /* Resets the browser's heading margins; the rhythm above sets the rest */
 	font-weight: 700;
 	line-height: var(--md-line-height-tight);
 	scroll-margin-top: var(--md-space-4);
@@ -229,21 +264,25 @@ h6.markdown-heading {
 /* === Lists === */
 .markdown-list,
 .markdown-ordered-list {
-	margin: var(--md-space-1) 0;
+	margin: 0;
 	padding-left: var(--md-space-6);
 }
 
 .markdown-list-item,
 .markdown-ordered-list-item {
-	margin: var(--md-space-1) 0;
 	padding-left: var(--md-space-1);
+}
+
+.markdown-list-item + .markdown-list-item,
+.markdown-ordered-list-item + .markdown-ordered-list-item {
+	margin-top: var(--md-space-1);
 }
 
 /* === Code surfaces: ``` blocks, #cal blocks and #codefs blocks === */
 .markdown-code-block,
 .markdown-calculation,
 .markdown-formatted-code {
-	margin: var(--md-space-2) 0;
+	margin: 0; /* Resets the browser's <pre> margins */
 	border: var(--md-border-width) solid var(--md-border);
 	border-radius: var(--md-radius);
 	background-color: var(--md-surface);
@@ -381,7 +420,6 @@ h6.markdown-heading {
 	display: block;
 	width: max-content;
 	max-width: 100%;
-	margin: var(--md-space-2) 0;
 	overflow-x: auto;
 	border-collapse: collapse;
 	border-spacing: 0;
@@ -418,7 +456,6 @@ h6.markdown-heading {
 }
 
 .markdown-message {
-	margin: var(--md-space-2) 0;
 	padding: var(--md-space-3) var(--md-space-4);
 	border-left: var(--md-accent-width) solid var(--md-tone);
 	border-radius: 0 var(--md-radius) var(--md-radius) 0;
@@ -448,7 +485,6 @@ h6.markdown-heading {
 .markdown-sources {
 	width: fit-content;
 	max-width: 100%;
-	margin: var(--md-space-2) 0;
 }
 
 .markdown-sources-summary {
@@ -510,8 +546,11 @@ h6.markdown-heading {
 }
 
 .markdown-sources-item {
-	margin: var(--md-space-1) 0;
 	padding-left: var(--md-space-1);
+}
+
+.markdown-sources-item + .markdown-sources-item {
+	margin-top: var(--md-space-1);
 }
 
 .markdown-sources-item::marker {

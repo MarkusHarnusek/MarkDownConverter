@@ -42,7 +42,7 @@ The output is wrapped in `<div class="markdown-body">`, and the stylesheet only 
 
 To see every feature, run `npm install` and then `npm run dev` in `app/`: it opens the showcase, an editor with a live preview.
 
-Note that empty lines will be display as a `<br>` in the html to enhance spacing flexibility.
+Note that empty lines will be display as a `<br>` in the html to enhance spacing flexibility. Spacing is consistent: one empty line between two blocks is one line of text, two empty lines are two lines, and blocks with no empty line between them are a small fixed gap apart. A heading has extra space above it and stays close to what it introduces. Consecutive lines of text stay together, like the lines of one paragraph.
 
 ## Q&A
 
