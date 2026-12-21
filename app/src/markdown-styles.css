@@ -54,6 +54,12 @@
 	--md-accent-width: 3px; /* The colored edge of message blocks */
 	--md-tap-target: 2.75rem; /* Minimum size of controls on touch screens */
 
+	/* Motion: one speed and one curve for hover, press and focus; a slower one for reveals */
+	--md-duration: 150ms;
+	--md-duration-slow: 250ms;
+	--md-ease: cubic-bezier(0.2, 0, 0, 1); /* Quick start, soft landing */
+	--md-press-scale: 0.97;
+
 	/* Colors: text contrast is at least 4.5:1 (WCAG AA) on --md-bg and --md-surface */
 	--md-bg: #fbfbfa; /* Page background, for the host */
 	--md-text: #1c1c1c;
@@ -128,6 +134,15 @@
 .markdown-body :focus-visible {
 	outline: 2px solid var(--md-focus);
 	outline-offset: 2px;
+}
+
+/* No motion for people who ask for none: every duration above becomes instant. */
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--md-duration: 0ms;
+		--md-duration-slow: 0ms;
+		--md-press-scale: 1;
+	}
 }
 
 .markdown-icon {
@@ -231,6 +246,7 @@ h6.markdown-heading {
 	text-decoration-thickness: 1px;
 	text-underline-offset: 0.2em;
 	overflow-wrap: anywhere;
+	transition: text-decoration-thickness var(--md-duration) var(--md-ease);
 }
 
 .markdown-link:hover {
@@ -342,11 +358,19 @@ h6.markdown-heading {
 	font-size: var(--md-text-xs);
 	font-weight: 500;
 	cursor: pointer;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		color var(--md-duration) var(--md-ease),
+		transform var(--md-duration) var(--md-ease);
 }
 
 .markdown-formatted-code-copy:hover {
 	background-color: var(--md-surface-hover);
 	color: var(--md-text);
+}
+
+.markdown-formatted-code-copy:active {
+	transform: scale(var(--md-press-scale));
 }
 
 /* Line numbers and code scroll together; the numbers stay in view. */
@@ -501,29 +525,64 @@ h6.markdown-heading {
 	list-style: none;
 	cursor: pointer;
 	user-select: none;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		color var(--md-duration) var(--md-ease),
+		transform var(--md-duration) var(--md-ease);
 }
 
 .markdown-sources-summary::-webkit-details-marker {
 	display: none;
 }
 
-/* A chevron that points right when closed and down when open. */
+/* A chevron that points right when closed and down when open. Both states use the same
+   function list (translate, rotate), so the turn between them interpolates cleanly. */
 .markdown-sources-summary::before {
 	content: "";
 	width: 0.4em;
 	height: 0.4em;
 	border-right: 1.5px solid currentColor;
 	border-bottom: 1.5px solid currentColor;
-	transform: translateX(-0.1em) rotate(-45deg);
+	transform: translate(-0.1em, 0) rotate(-45deg);
+	transition: transform var(--md-duration-slow) var(--md-ease);
 }
 
 .markdown-sources[open] > .markdown-sources-summary::before {
-	transform: translateY(-0.1em) rotate(45deg);
+	transform: translate(0, -0.1em) rotate(45deg);
 }
 
 .markdown-sources-summary:hover {
 	background-color: var(--md-surface);
 	color: var(--md-text);
+}
+
+.markdown-sources-summary:active {
+	transform: scale(var(--md-press-scale));
+}
+
+/*
+ * The list slides open and fades in. This needs ::details-content and interpolate-size; where
+ * they are missing, the list simply appears. The list's top spacing is padding, not margin, so
+ * it does not collapse out of the clipped box. The clip margin keeps focus rings from being cut.
+ */
+.markdown-sources {
+	interpolate-size: allow-keywords;
+}
+
+.markdown-sources::details-content {
+	block-size: 0;
+	overflow: clip;
+	overflow-clip-margin: 4px;
+	opacity: 0;
+	transition:
+		block-size var(--md-duration-slow) var(--md-ease),
+		opacity var(--md-duration-slow) var(--md-ease),
+		content-visibility var(--md-duration-slow) allow-discrete;
+}
+
+.markdown-sources[open]::details-content {
+	block-size: auto;
+	opacity: 1;
 }
 
 /*
@@ -540,8 +599,8 @@ h6.markdown-heading {
 }
 
 .markdown-sources-list {
-	margin: var(--md-space-2) 0 0;
-	padding-left: var(--md-space-6);
+	margin: 0;
+	padding: var(--md-space-2) 0 0 var(--md-space-6);
 	font-size: var(--md-text-sm);
 }
 

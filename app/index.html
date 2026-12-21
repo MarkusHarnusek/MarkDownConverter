@@ -48,6 +48,16 @@
 				background-color: var(--md-surface);
 				color: var(--md-text);
 				resize: none;
+				transition: border-color var(--md-duration) var(--md-ease);
+			}
+
+			#markdown-input:hover {
+				border-color: var(--md-text-muted);
+			}
+
+			#markdown-input:focus-visible {
+				border-color: var(--md-focus);
+				outline: 1px solid var(--md-focus);
 			}
 
 			#markdown-output {
@@ -63,6 +73,31 @@
 				position: fixed;
 				top: 1rem;
 				right: 1rem;
+				padding: 0.5rem 1rem;
+				border: 1px solid var(--md-border);
+				border-radius: var(--md-radius);
+				background-color: var(--md-surface);
+				color: var(--md-text);
+				font: inherit;
+				cursor: pointer;
+				transition:
+					background-color var(--md-duration) var(--md-ease),
+					border-color var(--md-duration) var(--md-ease),
+					color var(--md-duration) var(--md-ease),
+					transform var(--md-duration) var(--md-ease);
+			}
+
+			.theme-toggle:hover {
+				background-color: var(--md-surface-hover);
+			}
+
+			.theme-toggle:active {
+				transform: scale(var(--md-press-scale));
+			}
+
+			.theme-toggle:focus-visible {
+				outline: 2px solid var(--md-focus);
+				outline-offset: 2px;
 			}
 		</style>
 	</head>
