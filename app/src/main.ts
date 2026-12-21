@@ -1,6 +1,6 @@
 // The showcase page: an editor with a live preview. Not part of the library.
 import MarkdownConverter from "./index.ts";
-import showcaseMarkdown from "./showcase.md?raw";
+import showcaseMarkdown from "./showcase.mdp?raw";
 
 const converter = new MarkdownConverter([], []);
 const input = requireElement<HTMLTextAreaElement>("markdown-input");

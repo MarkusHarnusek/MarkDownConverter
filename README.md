@@ -18,6 +18,34 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 - **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags.
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
 
+## The `.mdp` File Format
+Files meant to be displayed use the `.mdp` extension. They are plain UTF-8 text: Markdown plus this project's custom syntax.
+
+Every `.mdp` file starts with a meta section between `#meta` and `#metae`, with at least a `title` and a `subject`. The converter does not read this section yet ([#7](https://github.com/MarkusHarnusek/MarkDownConverter/issues/7)): until it does, the section shows up as text in the output, and the field list may still change.
+
+A complete example, `derivatives.mdp`:
+
+```text
+#meta
+title: Derivatives
+subject: Math
+#metae
+
+# Derivatives
+
+A derivative is the **rate of change** of a function.
+
+#ih Power rule
+#ib The derivative of x^n is n * x^(n-1).
+
+#cal
+f(x) = x^3
+f'(x) = 3x^2
+#cal
+
+#src[Derivative on Wikipedia](https://en.wikipedia.org/wiki/Derivative)
+```
+
 ## How to Import and Use
 The converter is written in TypeScript and lives in `app/`. Use it from source with a bundler that compiles TypeScript, such as Vite:
 
@@ -56,7 +84,12 @@ A: Yes, the converter fully supports images. Simply include them in your Markdow
 A: Yes, the Markdown Converter comes with built-in support for both dark and light themes: add the `dark-mode` class to `<html>` for the dark theme. Every color, size and spacing value is a documented `--md-…` CSS variable in `markdown-styles.css`, so you can customize the themes to suit your needs.
 
 **Q: Can it load Markdown files?**
-A: Yes, you can use the `loadMarkdown(path)` function to load and convert Markdown content directly from a file.
+A: Yes. The `loadMarkdown(path)` method fetches a `.md` or `.mdp` file and returns its text, which you then pass to `convert`. It returns `""` if the server responds with an error.
+
+```typescript
+const markdown = await converter.loadMarkdown("notes/derivatives.mdp");
+document.body.innerHTML = converter.convert(markdown, "notes/derivatives.mdp");
+```
 
 ## Usage and Licensing
 

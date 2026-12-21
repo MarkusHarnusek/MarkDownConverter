@@ -11,7 +11,7 @@ A browser Markdown → styled HTML converter with custom syntax extensions, writ
 - `app/src/core/` — the engines: block, line and inline parsers, the `#codefs` tokenizer and highlighter, `escapeHtml`, the keyword list and the icon URLs.
 - `app/src/elements/` — one module per markdown construct: how to detect it and how to render it. Inline constructs are in `elements/inline/`.
 - `app/src/markdown-styles.css` — all styling, including the light/dark theme variables.
-- `app/index.html`, `app/src/main.ts`, `app/src/showcase.md`, `app/src/vite-env.d.ts` — the showcase (editor + live preview). Not part of the library.
+- `app/index.html`, `app/src/main.ts`, `app/src/showcase.mdp`, `app/src/vite-env.d.ts` — the showcase (editor + live preview). Not part of the library.
 - `app/src/assets/fonts/` — fonts (the CSS only uses League Spartan); `app/src/assets/icons/` — SVG icons used by generated HTML.
 
 ## Running / testing
