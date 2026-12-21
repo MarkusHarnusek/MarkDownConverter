@@ -5,13 +5,16 @@ import { renderBold, renderItalic, renderStrikethrough } from "../elements/inlin
 import { renderImages } from "../elements/inline/image.ts";
 import { renderInlineCode } from "../elements/inline/inline-code.ts";
 import { renderLinks } from "../elements/inline/link.ts";
+import { renderNoteLinks } from "../elements/inline/note-link.ts";
 
 /**
  * Applied in this order, each to the output of the one before. The order matters: blanks must
- * leave inline code alone, images contain link syntax, and bold contains italic syntax.
+ * leave inline code alone, note links can be the target of a link, images contain link syntax,
+ * and bold contains italic syntax.
  */
 const INLINE_RULES: readonly InlineRule[] = [
 	renderBlanks,
+	renderNoteLinks,
 	renderImages,
 	renderLinks,
 	renderStrikethrough,

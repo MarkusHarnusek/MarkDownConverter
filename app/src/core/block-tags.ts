@@ -14,6 +14,9 @@ import { isHeading } from "../elements/heading.ts";
  *
  * Tags start their line, and are matched by their full name, so `#ex` and `#exam` stay distinct.
  * Tags inside code (#codefs, ``` and #cal) are text.
+ *
+ * The boxes of elements/knowledge/ can also be a single line, `#key The text`: they need their
+ * end tag only when more lines belong to them.
  */
 
 /** A line that starts with `#name`, `#name[title]`, `#name(options)` or `#name[title](options)`. */
@@ -48,16 +51,27 @@ export interface Block extends Section {
 }
 
 const TAG_NAME_PATTERN = /^#([a-z]+)(?=[\s([]|$)/;
-const TITLED_TAGS: ReadonlySet<string> = new Set(["exam", "cards"]);
+/** The boxes of elements/knowledge/. */
+const BOX_TAGS = ["def", "fold", "key", "thm", "lemma", "proof", "ex", "mistake", "mnemonic", "tldr", "goals", "prereq"] as const;
+const BOX_SECTIONS: Readonly<Partial<Record<(typeof BOX_TAGS)[number], readonly string[]>>> = {
+	ex: ["solution", "step"],
+	mistake: ["wrong", "right", "explain"],
+};
+const TITLED_TAGS: ReadonlySet<string> = new Set(["exam", "cards", "toc", "glossary", ...BOX_TAGS]);
+
+/** The blocks that hold other markdown. */
+export type BlockName = "q" | "cards" | "exam" | (typeof BOX_TAGS)[number];
 
 interface BlockRule {
 	/** The tags that split the block into sections. */
 	sections: ReadonlySet<string>;
 	/** The blocks that cannot be inside it: one of them ends it when its end tag is missing. */
 	endedBy: ReadonlySet<string>;
+	/** Without an end tag, a tag with text on its line is a block of that one line. */
+	canBeLine?: boolean;
 }
 
-const BLOCKS: ReadonlyMap<string, BlockRule> = new Map([
+const BLOCKS: ReadonlyMap<string, BlockRule> = new Map<BlockName, BlockRule>([
 	[
 		"q",
 		{
@@ -67,6 +81,10 @@ const BLOCKS: ReadonlyMap<string, BlockRule> = new Map([
 	],
 	["cards", { sections: new Set(["card", "back"]), endedBy: new Set(["q", "exam", "cards"]) }],
 	["exam", { sections: new Set(), endedBy: new Set(["exam"]) }],
+	...BOX_TAGS.map((name): [BlockName, BlockRule] => [
+		name,
+		{ sections: new Set(BOX_SECTIONS[name]), endedBy: new Set([name]), canBeLine: true },
+	]),
 ]);
 
 const STRUCTURE_TAGS: ReadonlySet<string> = new Set(
@@ -141,7 +159,8 @@ export class CodeTracker {
 /**
  * Reads the block that starts at `source.lines[start]`, or returns null when none does. A block
  * without its end tag ends before the next block that cannot be inside it, and otherwise at the
- * next heading (an exam: at the end), so that one missing tag does not swallow the page.
+ * next heading (an exam: at the end), so that one missing tag does not swallow the page. A box
+ * with text on its line is then only that line.
  */
 export function readBlock(source: SourceLines, start: number): Block | null {
 	const { lines, firstLine } = source;
@@ -173,19 +192,30 @@ export function readBlock(source: SourceLines, start: number): Block | null {
 		}
 		if (firstHeading === null && tag.name !== "exam" && isHeading(line)) firstHeading = i;
 	}
+	if (rule.canBeLine && tag.content !== "") return { ...block(start + 1, false), closed: true };
 	return block(firstHeading ?? end, false);
 }
 
-/** Splits a block's lines at its section tags. `body` holds the lines before the first one. */
+/**
+ * Splits a block's lines at its section tags. `body` holds the lines before the first one. The
+ * tags in a block nested in it, such as an example in a question, belong to that one.
+ */
 export function splitSections({ tag: { name }, lines, firstLine }: Section): { body: SourceLines; sections: Section[] } {
 	const names = BLOCKS.get(name)?.sections;
 	const code = new CodeTracker();
 	const starts: { index: number; tag: BlockTag }[] = [];
 
-	lines.forEach((line, index) => {
+	for (let index = 0; index < lines.length; ) {
+		const line = lines[index] ?? "";
 		const tag = code.isCode(line) ? null : parseTag(line);
-		if (tag && names?.has(tag.name)) starts.push({ index, tag });
-	});
+		if (tag && names?.has(tag.name)) {
+			starts.push({ index, tag });
+			index++;
+		} else {
+			const nested = tag && readBlock({ lines, firstLine }, index);
+			index = nested?.closed ? nested.end : index + 1;
+		}
+	}
 
 	const slice = (from: number, to: number | undefined): SourceLines => ({
 		lines: lines.slice(from, to),

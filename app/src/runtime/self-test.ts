@@ -130,6 +130,11 @@ export function createSelfTest(callbacks: SelfTestCallbacks = {}): SelfTestHandl
 		"deck-swap": (element) => swapSides(deckOf(element)),
 		"deck-restart": (element) => restartDeck(deckOf(element)),
 		"deck-repeat": (element) => repeatUnknown(deckOf(element)),
+
+		"check-goal"(element) {
+			const { checked } = element as HTMLInputElement;
+			callbacks.onGoalChecked?.({ goalIndex: Number(element.dataset.goalIndex), checked });
+		},
 	};
 
 	return (element, action, event) => actions[action](element, event);

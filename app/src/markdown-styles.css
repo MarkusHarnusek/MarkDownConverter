@@ -50,7 +50,7 @@
 
 	--md-radius-sm: 4px;
 	--md-radius: 6px;
-	--md-radius-lg: 10px; /* Flash cards, and the frame of questions and exams */
+	--md-radius-lg: 10px; /* Flash cards, and the frame of questions, exams and structure boxes */
 	--md-border-width: 1px;
 	--md-accent-width: 3px; /* The colored edge of message blocks */
 	--md-tap-target: 2.75rem; /* Minimum size of controls on touch screens */
@@ -277,6 +277,18 @@ h6.markdown-heading {
 	background-color: var(--md-surface);
 	font-family: var(--md-font-mono);
 	font-size: 0.875em;
+}
+
+/* A link to another page: the icon tells it apart from one that leaves the notes. */
+.markdown-note-link > .markdown-icon {
+	margin-right: 0.2em;
+	vertical-align: -0.1em;
+}
+
+/* A link to a heading that is not on the page. */
+.markdown-link:not([href]) {
+	color: var(--md-text-muted);
+	text-decoration-style: dashed;
 }
 
 .markdown-image {
@@ -518,7 +530,7 @@ h6.markdown-heading {
 	margin: 0;
 }
 
-/* === Collapsible content: sources (#src), and hints, answers and solutions === */
+/* === Collapsible content: sources (#src), hints, answers and solutions, and #fold === */
 .markdown-sources {
 	width: fit-content;
 	max-width: 100%;
@@ -546,14 +558,16 @@ h6.markdown-heading {
 }
 
 .markdown-sources-summary::-webkit-details-marker,
-.markdown-disclosure-summary::-webkit-details-marker {
+.markdown-disclosure-summary::-webkit-details-marker,
+.markdown-box-heading::-webkit-details-marker {
 	display: none;
 }
 
 /* A chevron that points right when closed and down when open. Both states use the same
    function list (translate, rotate), so the turn between them interpolates cleanly. */
 .markdown-sources-summary::before,
-.markdown-disclosure-summary::before {
+.markdown-disclosure-summary::before,
+.markdown-box-fold > .markdown-box-heading::after {
 	content: "";
 	width: 0.4em;
 	height: 0.4em;
@@ -564,7 +578,8 @@ h6.markdown-heading {
 }
 
 .markdown-sources[open] > .markdown-sources-summary::before,
-.markdown-disclosure[open] > .markdown-disclosure-summary::before {
+.markdown-disclosure[open] > .markdown-disclosure-summary::before,
+.markdown-box-fold[open] > .markdown-box-heading::after {
 	transform: translate(0, -0.1em) rotate(45deg);
 }
 
@@ -585,12 +600,14 @@ h6.markdown-heading {
  * it does not collapse out of the clipped box. The clip margin keeps focus rings from being cut.
  */
 .markdown-sources,
-.markdown-disclosure {
+.markdown-disclosure,
+.markdown-box-fold {
 	interpolate-size: allow-keywords;
 }
 
 .markdown-sources::details-content,
-.markdown-disclosure::details-content {
+.markdown-disclosure::details-content,
+.markdown-box-fold::details-content {
 	block-size: 0;
 	overflow: clip;
 	overflow-clip-margin: 4px;
@@ -602,7 +619,8 @@ h6.markdown-heading {
 }
 
 .markdown-sources[open]::details-content,
-.markdown-disclosure[open]::details-content {
+.markdown-disclosure[open]::details-content,
+.markdown-box-fold[open]::details-content {
 	block-size: auto;
 	opacity: 1;
 }
@@ -642,6 +660,209 @@ h6.markdown-heading {
 .markdown-sources-item::marker {
 	color: var(--md-text-muted);
 	font-variant-numeric: tabular-nums;
+}
+
+/*
+ * === Structure boxes ===
+ * Definitions, theorems, examples, summaries… They all share this one frame, and are drawn in the
+ * text color: the icon and the label tell them apart, and the message colors keep their meaning.
+ */
+.markdown-box {
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius-lg);
+	scroll-margin-top: var(--md-space-4);
+}
+
+/* The icon centers on the first line, like in a message block. */
+.markdown-box-heading {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--md-space-2);
+	margin: 0;
+	padding: var(--md-space-3) var(--md-space-4);
+	font-weight: 600;
+	line-height: var(--md-line-height-tight);
+	list-style: none;
+}
+
+.markdown-box-heading > .markdown-icon {
+	width: 1.25em;
+	height: 1.25em;
+	color: var(--md-text-muted);
+}
+
+/* A capital looks centered a little below the middle of the font's box, as in the disclosures. */
+.markdown-box-text {
+	flex: 1;
+	min-width: 0;
+	padding-top: 0.1em;
+}
+
+.markdown-box-label:not(:last-child) {
+	margin-right: var(--md-space-1);
+	color: var(--md-text-muted);
+	font-weight: 500;
+}
+
+.markdown-box-content {
+	padding: 0 var(--md-space-4) var(--md-space-3);
+}
+
+/* --- #fold --- */
+.markdown-box-fold > .markdown-box-heading {
+	border-radius: calc(var(--md-radius-lg) - var(--md-border-width));
+	cursor: pointer;
+	user-select: none;
+	transition: background-color var(--md-duration) var(--md-ease);
+}
+
+.markdown-box-fold > .markdown-box-heading:hover {
+	background-color: var(--md-surface);
+}
+
+.markdown-box-fold > .markdown-box-heading::after {
+	flex: none;
+	align-self: center;
+	margin-right: var(--md-space-1);
+	color: var(--md-text-muted);
+}
+
+.markdown-box-fold > .markdown-box-content {
+	padding-top: var(--md-space-1);
+}
+
+/* --- #ex --- */
+.markdown-example-solution,
+.markdown-example-step-title {
+	margin: 0;
+	font-weight: 600;
+}
+
+/* These titles stay with the text they introduce. */
+.markdown-flow > :is(.markdown-example-solution, .markdown-example-step-title) + .markdown-paragraph {
+	margin-top: 0;
+}
+
+.markdown-example-steps {
+	display: grid;
+	gap: var(--md-space-3);
+	margin: 0;
+	padding: 0;
+	counter-reset: markdown-step;
+	list-style: none;
+}
+
+.markdown-example-step {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: var(--md-space-3);
+	counter-increment: markdown-step;
+}
+
+.markdown-example-step::before {
+	content: counter(markdown-step);
+	display: grid;
+	place-items: center;
+	width: 1.625rem;
+	height: 1.625rem;
+	margin-top: calc((var(--md-line-height) * 1em - 1.625rem) / 2);
+	padding-top: 0.14em;
+	border: var(--md-border-width) solid var(--md-text-muted);
+	border-radius: 50%;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+/* --- #mistake: side by side where there is room --- */
+.markdown-comparison {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: var(--md-space-3);
+}
+
+.markdown-comparison > .markdown-message {
+	min-width: 0;
+}
+
+/* --- #goals --- */
+.markdown-goals {
+	display: grid;
+	gap: var(--md-space-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.markdown-goal {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--md-space-3);
+	border-radius: var(--md-radius-sm);
+	cursor: pointer;
+}
+
+.markdown-goal:hover > .markdown-option-input {
+	border-color: var(--md-text);
+}
+
+.markdown-goal:has(:focus-visible) {
+	outline: 2px solid var(--md-focus);
+	outline-offset: 2px;
+}
+
+.markdown-goal-text {
+	flex: 1;
+	min-width: 0;
+	transition: color var(--md-duration) var(--md-ease);
+}
+
+.markdown-goal:has(:checked) > .markdown-goal-text {
+	color: var(--md-text-muted);
+}
+
+/* --- #toc --- */
+.markdown-toc-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.markdown-toc-list .markdown-toc-list {
+	padding-left: var(--md-space-4);
+}
+
+.markdown-toc-link {
+	display: block;
+	padding: 0.125rem 0;
+	color: var(--md-text);
+	text-decoration: none;
+}
+
+.markdown-toc-list .markdown-toc-list .markdown-toc-link {
+	color: var(--md-text-muted);
+}
+
+.markdown-body .markdown-toc-link:hover {
+	color: var(--md-link);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+/* --- #glossary --- */
+.markdown-glossary {
+	display: grid;
+	gap: var(--md-space-2);
+	margin: 0;
+}
+
+.markdown-glossary-entry > dt {
+	font-weight: 600;
+}
+
+.markdown-glossary-entry > dd {
+	margin: 0;
 }
 
 /*
@@ -2041,6 +2262,11 @@ h6.markdown-heading {
 		padding-left: var(--md-space-3);
 	}
 
+	.markdown-box-heading,
+	.markdown-box-content {
+		padding-inline: var(--md-space-3);
+	}
+
 	.markdown-exam,
 	.markdown-card-face {
 		padding: var(--md-space-4);
@@ -2063,6 +2289,8 @@ h6.markdown-heading {
 	.markdown-disclosure-summary,
 	.markdown-button,
 	.markdown-option,
+	.markdown-goal,
+	.markdown-toc-link,
 	.markdown-toggle-option,
 	.markdown-input:not(.markdown-blank-input) {
 		min-height: var(--md-tap-target);

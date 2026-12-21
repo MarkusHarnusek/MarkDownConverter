@@ -1,3 +1,5 @@
+import type { GoalResult } from "./knowledge.ts";
+
 /**
  * What a question asks for. A question can mix several: `blanks` in its text, and any of the
  * answer tags. `open` is a question the reader grades themselves.
@@ -89,6 +91,8 @@ export interface SelfTestCallbacks {
 	onExamResult?(result: ExamResult): void;
 	/** A flash card was rated. */
 	onCardRated?(result: CardResult): void;
+	/** A learning goal was checked or unchecked. */
+	onGoalChecked?(result: GoalResult): void;
 }
 
 /** What a control in the generated HTML asks for. */
@@ -119,7 +123,8 @@ export type SelfTestAction =
 	| "deck-shuffle"
 	| "deck-swap"
 	| "deck-restart"
-	| "deck-repeat";
+	| "deck-repeat"
+	| "check-goal";
 
-/** Handles every control of the self-testing elements. createSelfTest makes one. */
+/** Handles every control of the self-testing elements and the learning goals. createSelfTest makes one. */
 export type SelfTestHandler = (element: HTMLElement, action: SelfTestAction, event?: Event) => void;

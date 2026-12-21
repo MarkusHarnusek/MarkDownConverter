@@ -1,10 +1,18 @@
 import type { ConversionResult, Source } from "../types/index.ts";
-import type { SourceLines } from "./block-tags.ts";
+import type { Block, BlockName, SourceLines } from "./block-tags.ts";
 import { parseTag, readBlock } from "./block-tags.ts";
 import { ConversionContext } from "./conversion-context.ts";
+import { findHeading } from "./headings.ts";
+import { toPlainText } from "./plain-text.ts";
 import { isCalculationDelimiter, renderCalculation } from "../elements/calculation.ts";
 import { CODE_BLOCK_CLOSE, CODE_BLOCK_OPEN, isCodeFence, renderCodeLine } from "../elements/code-block.ts";
 import { isFormattedCodeEnd, matchFormattedCodeStart, renderFormattedCodeBlock } from "../elements/formatted-code-block.ts";
+import { linkHeadings } from "../elements/inline/note-link.ts";
+import { renderExample } from "../elements/knowledge/example.ts";
+import { renderGoals } from "../elements/knowledge/goals.ts";
+import { renderMistake } from "../elements/knowledge/mistake.ts";
+import { renderDefinition, renderFold, renderNote, renderProof, renderStatement } from "../elements/knowledge/notes.ts";
+import { renderGlossary, renderToc } from "../elements/knowledge/overview.ts";
 import {
 	ORDERED_LIST_CLOSE,
 	ORDERED_LIST_OPEN,
@@ -28,38 +36,76 @@ import { parseLine } from "./line-parser.ts";
 const BODY_OPEN = '<div class="markdown-body">';
 const BODY_CLOSE = "</div>";
 
+/** The elements that hold other markdown, by tag. */
+const BLOCK_RENDERERS: Readonly<Record<BlockName, (block: Block, context: ConversionContext) => string>> = {
+	q: (block, context) => renderQuestion(block, context),
+	exam: renderExam,
+	cards: renderCardSet,
+	def: renderDefinition,
+	fold: renderFold,
+	key: (block, context) => renderNote("key", block, context),
+	mnemonic: (block, context) => renderNote("mnemonic", block, context),
+	tldr: (block, context) => renderNote("tldr", block, context),
+	prereq: (block, context) => renderNote("prereq", block, context),
+	thm: (block, context) => renderStatement("thm", block, context),
+	lemma: (block, context) => renderStatement("lemma", block, context),
+	proof: renderProof,
+	ex: renderExample,
+	mistake: renderMistake,
+	goals: renderGoals,
+};
+
 /**
  * Converts markdown to HTML in a single pass over its lines.
  *
  * A `#meta` section at the top is read into `meta` and left out of the HTML.
  *
- * Outside code, a line that opens a question, an exam or flash cards takes every line up to its
- * end tag: that element renders them, and converts the markdown inside with a parser of its own.
+ * Outside code, a line that opens a question, an exam, flash cards or a structure box takes
+ * every line up to its end tag: that element renders them, and converts the markdown inside with
+ * a parser of its own.
  *
  * Each other line is checked against the delimited blocks first, in this order: `#codefs(lang)`
  * … `#codefe`, `#cal` … `#cal`, ``` fences and `#src[]()` lines. Any other line is a table row,
  * a list item, or goes to parseLine. A last pass merges signature markers into blocks.
+ *
+ * What depends on the whole page is filled in at the very end: `#toc` and `#glossary`, then the
+ * links to headings of the same page.
  * The result is wrapped in a `markdown-body` element.
  */
 export function convertMarkdown(md: string): ConversionResult {
 	const { meta, issues, bodyStart } = splitMeta(md);
 	const context = new ConversionContext(renderBlocks);
-	const html = renderBlocks(
+	const firstPass = renderBlocks(
 		{ lines: md.slice(bodyStart).split("\n"), firstLine: md.slice(0, bodyStart).split("\n").length },
 		context,
 	);
+	const headings = context.headings.map(({ level, markdown }, id) => ({ id, level, text: toPlainText(markdown) }));
+	const html = linkHeadings(context.insertDeferred(firstPass), (text) => {
+		const heading = findHeading(headings, text);
+		if (!heading) context.report(findNoteLinkLine(md, text), `This page has no heading "${text}" to link to.`);
+		return heading?.id ?? null;
+	});
 
 	return {
 		html: `${BODY_OPEN}\n${html}\n${BODY_CLOSE}`,
 		codeBlocks: context.codeBlocks,
-		headingCount: context.headingCount,
+		headingCount: headings.length,
+		headings,
 		meta,
 		metaIssues: issues,
 		questions: context.questions,
 		exams: context.exams,
 		cardSets: context.cardSets,
+		definitions: context.definitions,
+		goals: context.goals,
 		issues: context.issues,
 	};
+}
+
+/** The links are found in the HTML, which has no line numbers: this looks one up in the source. */
+function findNoteLinkLine(md: string, heading: string): number {
+	const targets = (line: string) => [...line.matchAll(/\[\[\s*#([^\[\]]+)\]\]/g)].map(([, text = ""]) => text.trim());
+	return Math.max(md.split("\n").findIndex((line) => targets(line).includes(heading)), 0) + 1;
 }
 
 function renderBlocks(source: SourceLines, context: ConversionContext): string {
@@ -106,13 +152,22 @@ class BlockParser {
 	}
 
 	/**
-	 * Renders the question, exam or flash cards that start at line `start`, and returns the index
-	 * of the line after them, or null when none do.
+	 * Renders the block that starts at line `start` when it is one that holds other markdown, or
+	 * lists the headings or definitions. Returns the index of the line after it, or null.
 	 */
 	private parseContainer(start: number): number | null {
 		if (this.inFormattedCode || this.inCalculation || this.inCodeBlock) return null;
 
-		if (parseTag(this.lines[start] ?? "")?.name === "card") {
+		const tag = parseTag(this.lines[start] ?? "");
+		if (tag?.name === "toc" || tag?.name === "glossary") {
+			const render = tag.name === "toc" ? renderToc : renderGlossary;
+			const line = this.source.firstLine + start;
+			this.closeContent();
+			this.html.push(this.context.defer(() => render(tag, line, this.context)));
+			return start + 1;
+		}
+
+		if (tag?.name === "card") {
 			this.closeContent();
 			const { html, end } = renderCardRun(this.source, start, this.context);
 			this.html.push(html);
@@ -127,8 +182,7 @@ class BlockParser {
 			this.context.report(block.line, `This #${name} block has no #${name}e line.`);
 		}
 		this.closeContent();
-		const render = name === "exam" ? renderExam : name === "cards" ? renderCardSet : renderQuestion;
-		this.html.push(render(block, this.context));
+		this.html.push(BLOCK_RENDERERS[name as BlockName](block, this.context));
 		return block.end;
 	}
 
@@ -217,7 +271,7 @@ class BlockParser {
 		} else {
 			this.closeTable();
 			this.closeLists();
-			this.html.push(parseLine(line, () => this.context.headingCount++));
+			this.html.push(parseLine(line, (level, markdown) => this.context.headings.push({ level, markdown }) - 1));
 		}
 	}
 

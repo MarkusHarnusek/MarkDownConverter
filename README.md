@@ -17,6 +17,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 
 - **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags.
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
+- **Knowledge Structure**: Boxes for definitions, theorems, examples, summaries and more, a table of contents, a glossary, and links between notes. See [Knowledge Structure](#knowledge-structure).
 - **Self-Testing**: Flash card collections, questions with hints and solutions, and exams without a time limit that score themselves. See [Self-Testing](#self-testing).
 
 ## The `.mdp` File Format
@@ -78,6 +79,82 @@ const { meta, issues } = readMeta(markdown);
 - A missing required field, an invalid value, a repeated field or a line without a colon is reported as an issue, and never fails the conversion. An invalid value is left out of `meta`.
 - A section without `#metae` is reported too, and its lines are converted like any other text.
 - Values are plain text, not HTML: escape them (`escapeHtml`) before putting them into a page.
+
+## Knowledge Structure
+
+Elements that give notes a clear structure. They all share one box with an icon, what it is, and an optional `[title]`. The showcase has an example of every element.
+
+```text
+#key Keep interrupt handlers short.
+
+#def[Interrupt] A signal that makes the processor run a handler.
+Typical sources:
+- A timer that overflows
+- A pin that changes
+#defe
+```
+
+With text on its line, a box is that one line. When more lines belong to it, it ends with its name plus `e`: `#key` … `#keye`. The lines may hold any Markdown, also other boxes and questions, but not another box of the same kind. HTML on a tag line is shown as text.
+
+| Tag | Box |
+| --- | --- |
+| `#def[Term] meaning` | Definition. The term is required |
+| `#fold[Title]` | Collapsible section, closed until the reader opens it |
+| `#key` | Key takeaway |
+| `#thm`, `#lemma` | Theorem and lemma, each numbered automatically |
+| `#proof` | Proof. Names the theorem or lemma above it, unless it has a title |
+| `#ex` | Worked example, with optional `#step title` and `#solution` parts |
+| `#mistake wrong :: right` | Common mistake, both versions side by side |
+| `#mnemonic` | Memory aid |
+| `#tldr` | Summary |
+| `#goals` | Learning goals: a checklist, one goal per line. `[x]` starts checked |
+| `#prereq` | What to know first |
+| `#toc` | Table of contents. `#toc(3)` stops at heading level 3, `#toc(2-3)` lists only levels 2 and 3 |
+| `#glossary` | Every `#def` of the document in alphabetical order, with the text on its tag line |
+
+`#toc` and `#glossary` are single lines without an end tag. They also list what comes after them.
+
+Longer versions of a mistake go below `#wrong` and `#right`, and the reason below `#explain`:
+
+```text
+#mistake[Waiting for a flag]
+#wrong
+The flag is a normal variable.
+#right
+The flag is `volatile`.
+#explain The compiler may read a normal variable only once.
+#mistakee
+```
+
+### Links Between Notes
+
+| Syntax | Links to |
+| --- | --- |
+| `[[Page]]` | Another note |
+| `[[Page#Heading]]` | A heading in another note |
+| `[[#Heading]]` | A heading in the same document |
+| `[text]([[Page#Heading]])` | Any of these, with another text |
+
+Headings are found by their text; case and formatting make no difference. If several have the same text, the first one counts. A link to a heading that is not in the document is listed in `issues`.
+
+Only your page knows where the other notes are, so it has to open them. It defines `openNote`:
+
+```typescript
+import MarkdownConverter, { findHeading } from "./app/src/index.ts";
+
+window.openNote = async (link) => {
+    const { notePage, noteHeading } = link.dataset; // as written in the link
+    await showPage(notePage);                       // your function: converts and shows the page
+    if (noteHeading) {
+        const heading = findHeading(converter.headings, noteHeading);
+        if (heading) document.getElementById(String(heading.id))?.scrollIntoView();
+    }
+};
+```
+
+To save checked goals, pass `onGoalChecked` to `createSelfTest` (see [Connecting the Page](#connecting-the-page)). To restore them, set `checked` on the checkboxes after converting: their `data-goal-index` indexes `goals`.
+
+The content is also returned as data: `headings`, `definitions` and `goals`, both by `convertMarkdown` and on `MarkdownConverter` after `convert`.
 
 ## Self-Testing
 
@@ -170,6 +247,7 @@ window.selfTest = createSelfTest({
     onAnswer: (result) => save(result),     // a question outside an exam was checked
     onExamResult: (result) => save(result), // an exam was finished, or an open answer graded
     onCardRated: (result) => save(result),  // a flash card was rated
+    onGoalChecked: (result) => save(result), // a learning goal was checked or unchecked
 });
 ```
 
@@ -197,9 +275,10 @@ The converter is written in TypeScript and lives in `app/`. Use it from source w
    const htmlContent = converter.convert(`# Hello World!`, "");
    document.body.innerHTML = htmlContent;
    ```
-5. Define the global functions the generated HTML calls. `app/src/main.ts` shows both:
+5. Define the global functions the generated HTML calls. `app/src/main.ts` shows all of them:
     - `copyCodeBlock(button)`, for the copy button of code blocks. Its block's `data-code-index` indexes `converter.codeBlocks`, and you can report the result in the button's `.markdown-formatted-code-copy-label`.
-    - `selfTest`, for questions, exams and flash cards: `window.selfTest = createSelfTest()`. See [Connecting the Page](#connecting-the-page).
+    - `selfTest`, for questions, exams, flash cards and learning goals: `window.selfTest = createSelfTest()`. See [Connecting the Page](#connecting-the-page).
+    - `openNote(link)`, for links to other notes. See [Links Between Notes](#links-between-notes).
 
 The output is wrapped in `<div class="markdown-body">`, and the stylesheet only styles what is inside it. Colors, type sizes and spacing are `--md-…` custom properties on `:root`: override them to theme the output, or use them in your own page (for example `background: var(--md-bg)`).
 

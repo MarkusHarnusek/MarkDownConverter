@@ -10,6 +10,7 @@ export { convertMarkdown } from "./core/block-parser.ts";
 export { readMeta } from "./elements/meta.ts";
 export { createSelfTest } from "./runtime/self-test.ts";
 export { matchesAnswer } from "./core/answer.ts";
+export { findHeading } from "./core/headings.ts";
 export { parseInline } from "./core/inline-parser.ts";
 export { highlightCode, highlightLine } from "./core/highlighter.ts";
 export { tokenizeLine } from "./core/tokenizer.ts";

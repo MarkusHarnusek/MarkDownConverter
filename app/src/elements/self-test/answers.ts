@@ -33,7 +33,7 @@ export const ANSWER_TYPES: ReadonlyMap<string, AnswerType> = new Map<string, Ans
 ]);
 
 /** The lines of a section that are not blank, with their line numbers. */
-function contentLines({ lines, firstLine }: Section): { text: string; line: number }[] {
+export function contentLines({ lines, firstLine }: Section): { text: string; line: number }[] {
 	return lines.map((text, i) => ({ text: text.trim(), line: firstLine + i })).filter(({ text }) => text !== "");
 }
 

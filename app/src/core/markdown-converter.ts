@@ -1,16 +1,19 @@
-import type { BlockIssue, CardSet, DocumentMeta, Exam, MetaIssue, PageNode, Question } from "../types/index.ts";
+import type { BlockIssue, CardSet, Definition, DocumentMeta, Exam, Goal, Heading, MetaIssue, PageNode, Question } from "../types/index.ts";
 import { convertMarkdown } from "./block-parser.ts";
 
 /**
  * Converts markdown to HTML, and keeps what the host page needs afterwards: the meta data, the
- * code of each `#codefs` block for its copy buttons, the questions, exams and flash cards, and
- * where the current page sits in the page structure.
+ * code of each `#codefs` block for its copy buttons, the headings, the questions, exams and flash
+ * cards, the definitions and learning goals, and where the current page sits in the page structure.
  *
  * The page must define the global functions described by HostGlobals.
  */
 export class MarkdownConverter {
 	/** Number of headings in the last conversion. */
 	headingCount = 0;
+
+	/** Headings of the last converted page, indexed by their id. findHeading looks one up by its text. */
+	headings: Heading[] = [];
 
 	/** Index of the last converted page's path in flatStructure, or -1 when it is not there. */
 	currentPageIndex = 0;
@@ -33,7 +36,13 @@ export class MarkdownConverter {
 	/** Flash card collections of the last converted page, indexed by their `data-set-index`. */
 	cardSets: CardSet[] = [];
 
-	/** What is wrong with the self-testing blocks of the last converted page. */
+	/** `#def` definitions of the last converted page. Their boxes have the ids `md-def-0`, `md-def-1`… */
+	definitions: Definition[] = [];
+
+	/** Learning goals of the last converted page, indexed by their `data-goal-index`. */
+	goals: Goal[] = [];
+
+	/** What is wrong with the custom blocks of the last converted page. */
 	issues: BlockIssue[] = [];
 
 	/** Every page path, in navigation order. */
@@ -64,11 +73,14 @@ export class MarkdownConverter {
 		const result = convertMarkdown(md);
 		this.codeBlocks = result.codeBlocks;
 		this.headingCount = result.headingCount;
+		this.headings = result.headings;
 		this.meta = result.meta;
 		this.metaIssues = result.metaIssues;
 		this.questions = result.questions;
 		this.exams = result.exams;
 		this.cardSets = result.cardSets;
+		this.definitions = result.definitions;
+		this.goals = result.goals;
 		this.issues = result.issues;
 		return result.html;
 	}

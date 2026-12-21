@@ -67,7 +67,15 @@ window.selfTest = createSelfTest({
 	onCardRated({ setIndex, cardIndex, known }) {
 		status.textContent = `onCardRated: set ${setIndex}, card ${cardIndex}, ${known ? "known" : "to repeat"}`;
 	},
+	onGoalChecked({ goalIndex, checked }) {
+		status.textContent = `onGoalChecked: goal ${goalIndex}, ${checked ? "checked" : "not checked"}`;
+	},
 });
+
+// Also called by the generated HTML. An app would open the page; the showcase has only this one.
+window.openNote = ({ dataset: { notePage, noteHeading } }) => {
+	status.textContent = `openNote: page "${notePage}"${noteHeading ? `, heading "${noteHeading}"` : ""}`;
+};
 
 themeToggle.addEventListener("click", () => {
 	const isDark = !document.documentElement.classList.contains("dark-mode");

@@ -6,7 +6,7 @@ import { splitOptions, splitSections, trimBlankLines } from "../../core/block-ta
 import { parseEscapedInline } from "../../core/inline-parser.ts";
 import { onAction, renderButton } from "./action.ts";
 import { ANSWER_TYPES } from "./answers.ts";
-import { QuestionBlanks } from "./blanks.ts";
+import { QuestionBlanks, measureContext } from "./blanks.ts";
 import { joinHtml, renderBody, renderDisclosure, renderSection } from "./content.ts";
 
 /** Where a question of an exam is. */
@@ -35,10 +35,10 @@ export function renderQuestion(block: Block, context: ConversionContext, place: 
 	const blanks = new QuestionBlanks();
 	const promptText = blanks.hideInText(block.tag.content);
 	const bodyLines = blanks.hideInLines(trimBlankLines(body));
-	const firstCodeBlock = context.codeBlocks.length;
+	const contextStart = measureContext(context);
 	const prompt = promptText && `<p class="markdown-question-prompt" id="${id}">${blanks.show(parseEscapedInline(promptText))}</p>`;
 	const bodyHtml = blanks.show(renderBody(bodyLines, context));
-	blanks.clearFromCode(context, firstCodeBlock);
+	blanks.clearFromContext(context, contextStart);
 	if (blanks.count > 0) question.kinds.push("blanks");
 
 	const answers = groupAnswers(sections).map(({ type, sections }, i) => {

@@ -1,5 +1,5 @@
 /** `![alt](src)`, optionally followed by a size: `(width)` or `(widthxheight)`, in pixels. */
-const IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)]+)\)(\(([^)]+)\))?/g;
+export const IMAGE_PATTERN = /!\[([^\]]*)\]\(([^)]+)\)(\(([^)]+)\))?/g;
 const SIZE_PATTERN = /^(\d+)(?:x(\d+))?$/;
 
 export function renderImages(text: string): string {

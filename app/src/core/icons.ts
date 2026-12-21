@@ -1,6 +1,7 @@
+import type { BoxName } from "../elements/knowledge/box.ts";
 import type { MessageType } from "../types/index.ts";
 
-type IconName = MessageType | "copy" | "previous" | "next" | "up" | "down" | "shuffle" | "swap" | "grip";
+type IconName = MessageType | BoxName | "note" | "copy" | "previous" | "next" | "up" | "down" | "shuffle" | "swap" | "grip";
 
 /** Wraps the inner markup of a 24×24 stroke icon. It takes the text color, and is hidden from assistive technology. */
 function icon(paths: string): string {
@@ -32,4 +33,25 @@ export const ICONS: Readonly<Record<IconName, string>> = {
 	),
 	swap: icon('<path d="M4 8.5h15M15.5 5l3.5 3.5-3.5 3.5M20 15.5H5M8.5 12L5 15.5 8.5 19"/>'),
 	grip: icon('<path d="M9 6v.01M9 12v.01M9 18v.01M15 6v.01M15 12v.01M15 18v.01"/>'),
+	def: icon(
+		'<path d="M3.5 5.5a2 2 0 0 1 2-2h5.67a2 2 0 0 1 1.42.59l7.32 7.32a2 2 0 0 1 0 2.83l-5.67 5.67a2 2 0 0 1-2.83 0l-7.32-7.32a2 2 0 0 1-.59-1.42z"/><circle cx="8.25" cy="8.25" r="1.25" fill="currentColor" stroke="none"/>',
+	),
+	fold: icon('<path d="M8 7.5l4-4 4 4M8 16.5l4 4 4-4M3.5 12h17"/>'),
+	key: icon('<circle cx="8" cy="16" r="4.5"/><path d="M11.25 12.75L20.5 3.5M16 8l3.5 3.5"/>'),
+	thm: icon('<path d="M18 7.5v-3H6l6.5 7.5L6 19.5h12v-3"/>'),
+	lemma: icon('<path d="M6.5 4h1.6a2 2 0 0 1 1.89 1.34l4.52 13.32A2 2 0 0 0 16.4 20h1.1M11.5 10L6.5 20"/>'),
+	proof: icon('<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.75 12.25l3 3 5.5-5.5"/>'),
+	ex: icon('<path d="M3.5 20.5l1.25-5L16.3 3.95a2 2 0 0 1 2.83 0l.92.92a2 2 0 0 1 0 2.83L8.5 19.25zM13.75 6.5l3.75 3.75"/>'),
+	mistake: icon(
+		'<path d="M8.3 3h7.4L21 8.3v7.4L15.7 21H8.3L3 15.7V8.3z"/><path d="M12 7.5v5"/><circle cx="12" cy="16.25" r="1.25" fill="currentColor" stroke="none"/>',
+	),
+	mnemonic: icon('<path d="M9 17.5c0-2.25-3-3.75-3-8.25a6 6 0 0 1 12 0c0 4.5-3 6-3 8.25zM10 21h4"/>'),
+	tldr: icon('<path d="M4 6h16M4 12h16M4 18h9"/>'),
+	goals: icon(
+		'<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"/>',
+	),
+	toc: icon('<path d="M9 6h11M9 12h11M9 18h11M4 6v.01M4 12v.01M4 18v.01"/>'),
+	glossary: icon('<path d="M12 6.5c-1.5-1.5-4-2-9-2V18c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2V4.5c-5 0-7.5.5-9 2zM12 6.5V20"/>'),
+	prereq: icon('<path d="M5.5 21V3.5M5.5 4.5h13L16 8.75 18.5 13h-13"/>'),
+	note: icon('<path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM13 3v6h6"/>'),
 };

@@ -81,6 +81,7 @@ Images can be scaled with the custom `(<width>)` or `(<width>x<height>)` extensi
 | Image scaling | `![Alt](url)(64)` | Yes |
 | Message blocks | `#ih` / `#ib` | Yes |
 | Calculations | `#cal` | Yes |
+| Knowledge structure | `#def`, `#thm`, `#toc`… | Yes |
 | Self-testing | `#q`, `#exam`, `#cards` | Yes |
 | Bold | `**text**` | No |
 
@@ -154,6 +155,246 @@ Consecutive `#src[<description>](<link>)` lines are grouped into one collapsible
 #src[Markdown Guide](https://www.markdownguide.org)
 #src[MDN Web Docs](https://developer.mozilla.org)
 #src[GitHub Flavored Markdown Spec](https://github.github.com/gfm/)
+
+## Knowledge Structure
+
+These elements give notes a clear structure. They all share one box: an icon, what it is, and an optional title in brackets. Under each example is the text that makes it.
+
+With text on its line, a box is that one line. For more lines, or any other markdown, end it with its name plus `e`: `#key` … `#keye`.
+
+## Overviews
+
+### Table of contents
+
+`#toc` lists the headings, also those that come after it. The levels are optional: `(3)` stops at level 3, and `(2-3)` leaves out level 1 too.
+
+#toc[On this page](2)
+
+```
+#toc[On this page](2)
+```
+
+### What to know first
+
+#prereq
+- What voltage, current and resistance are, from [[Electricity basics]]
+- How to read a circuit diagram
+#prereqe
+
+```
+#prereq
+- What voltage, current and resistance are, from [[Electricity basics]]
+- How to read a circuit diagram
+#prereqe
+```
+
+### Learning goals
+
+Every line is a goal to check off. The page can save what is checked. A goal with `[x]` starts checked.
+
+#goals
+[x] Name the parts of a microcontroller
+Explain what a **pull-up resistor** does
+Calculate a series resistor
+#goalse
+
+```
+#goals
+[x] Name the parts of a microcontroller
+Explain what a **pull-up resistor** does
+Calculate a series resistor
+#goalse
+```
+
+### Summary
+
+#tldr A microcontroller is a small computer on one chip. It reads inputs, decides, and drives outputs.
+
+```
+#tldr A microcontroller is a small computer on one chip. It reads inputs, decides, and drives outputs.
+```
+
+## Definitions and Glossary
+
+### Definition
+
+#def[Register] A small, fast memory cell inside the processor.
+
+#def[Interrupt] A signal that makes the processor pause the program and run a handler.
+Typical sources:
+- A timer that overflows
+- A pin that changes
+#defe
+
+```
+#def[Register] A small, fast memory cell inside the processor.
+
+#def[Interrupt] A signal that makes the processor pause the program and run a handler.
+Typical sources:
+- A timer that overflows
+- A pin that changes
+#defe
+```
+
+### Glossary
+
+`#glossary` collects every `#def` of the document in alphabetical order, also those that come after it. It shows the text on the line of the tag, and the term links to its box.
+
+#glossary
+
+```
+#glossary
+```
+
+#def[Bus] A set of lines that several devices share to exchange data.
+
+## Remembering
+
+### Key takeaway
+
+#key Keep interrupt handlers short: set a flag, and do the work in the main loop.
+
+```
+#key Keep interrupt handlers short: set a flag, and do the work in the main loop.
+```
+
+### Memory aid
+
+#mnemonic[Resistor colors] **B**ad **b**eer **r**ots **o**ur **y**oung **g**uts: black, brown, red, orange, yellow, green.
+
+```
+#mnemonic[Resistor colors] **B**ad **b**eer **r**ots **o**ur **y**oung **g**uts: black, brown, red, orange, yellow, green.
+```
+
+### Common mistake
+
+The wrong version comes first, then `::`, then the right one.
+
+#mistake `if (x = 5)` assigns 5 to `x` :: `if (x == 5)` compares `x` with 5
+
+```
+#mistake `if (x = 5)` assigns 5 to `x` :: `if (x == 5)` compares `x` with 5
+```
+
+Longer versions go below `#wrong` and `#right`, and the reason below `#explain`.
+
+#mistake[Waiting for a flag]
+#wrong
+```
+int done = 0;
+while (!done) { }
+```
+#right
+```
+volatile int done = 0;
+while (!done) { }
+```
+#explain Without `volatile`, the compiler may read `done` only once, and the loop never ends.
+#mistakee
+
+```
+#mistake[Waiting for a flag]
+#wrong
+Any markdown, for example a code block.
+#right
+Any markdown.
+#explain Without `volatile`, the compiler may read `done` only once, and the loop never ends.
+#mistakee
+```
+
+## Theorems and Examples
+
+### Theorems, lemmas and proofs
+
+Theorems and lemmas are numbered automatically. A proof names the one above it, unless it has a title of its own.
+
+#lemma Resistors in series carry the same current.
+
+#thm[Voltage divider] Two resistors in series divide a voltage in the ratio of their values.
+#cal
+U2 = U * R2 / (R1 + R2)
+#cal
+#thme
+
+#proof
+By Lemma 1 the same current flows through both resistors.
+#cal
+I  = U / (R1 + R2)
+U2 = I * R2 = U * R2 / (R1 + R2)
+#cal
+#proofe
+
+```
+#lemma Resistors in series carry the same current.
+
+#thm[Voltage divider] Two resistors in series divide a voltage in the ratio of their values.
+Any markdown, for example a calculation.
+#thme
+
+#proof
+By Lemma 1 the same current flows through both resistors.
+#proofe
+```
+
+### Worked example
+
+An example can have a `#solution`, and `#step` lines that number themselves.
+
+#ex[Reading a sensor] A sensor gives 2 V. Which two equal resistors bring it down to 1 V, at no more than 0.1 mA?
+#step The ratio
+Equal resistors halve the voltage, so `R1 = R2`.
+#step The total resistance
+#cal
+R1 + R2 = 2 V / 0.1 mA = 20 kΩ
+#cal
+#solution Two resistors of **10 kΩ**.
+#exe
+
+```
+#ex[Reading a sensor] A sensor gives 2 V. Which two equal resistors bring it down to 1 V, at no more than 0.1 mA?
+#step The ratio
+Equal resistors halve the voltage, so `R1 = R2`.
+#step The total resistance
+R1 + R2 = 2 V / 0.1 mA = 20 kΩ
+#solution Two resistors of **10 kΩ**.
+#exe
+```
+
+## Collapsible Sections
+
+A `#fold` stays closed until the reader opens it. It holds any markdown, also other boxes and questions.
+
+#fold[Why is it called a bus?]
+The word is short for **omnibus**, Latin for "for all": every device is connected to the same lines.
+
+#key A bus saves wires, but only one device can talk at a time.
+
+#q Which bus has a line of its own for the clock, and one for the data?
+#mc
+[x] I2C
+[ ] UART
+#qe
+#folde
+
+```
+#fold[Why is it called a bus?]
+The word is short for **omnibus**, Latin for "for all".
+
+#key A bus saves wires, but only one device can talk at a time.
+#folde
+```
+
+## Links Between Notes
+
+Link to another note with `[[Page]]`, or to one of its headings with `[[Page#Heading]]`. The page that shows the notes opens them: see [[Electricity basics#Ohm's law]].
+
+Without a page, the link goes to a heading in this document, such as [[#Flash Cards]]. For another text, use it as the target of a link: [test yourself]([[#Self-Testing]]).
+
+```
+See [[Electricity basics#Ohm's law]].
+A heading in this document: [[#Flash Cards]]
+Another text: [test yourself]([[#Self-Testing]])
+```
 
 ## Self-Testing
 

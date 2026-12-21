@@ -8,6 +8,12 @@ import { renderTypedInput } from "./typed-input.ts";
 const FIRST_PLACEHOLDER = 0xe100;
 const PLACEHOLDER_PATTERN = /[\uE100-\uF8FF]/g;
 
+type ContextSize = Record<"codeBlocks" | "headings" | "definitions" | "goals", number>;
+
+export function measureContext({ codeBlocks, headings, definitions, goals }: ConversionContext): ContextSize {
+	return { codeBlocks: codeBlocks.length, headings: headings.length, definitions: definitions.length, goals: goals.length };
+}
+
 interface Blank {
 	answer: string;
 	isCode: boolean;
@@ -49,10 +55,19 @@ export class QuestionBlanks {
 		});
 	}
 
-	/** Copied code must not contain placeholders: the blanks become `____`. */
-	clearFromCode(context: ConversionContext, firstBlock: number): void {
-		for (let i = firstBlock; i < context.codeBlocks.length; i++) {
-			context.codeBlocks[i] = (context.codeBlocks[i] ?? "").replace(PLACEHOLDER_PATTERN, "____");
+	/**
+	 * What the context collected from the question, such as code to copy, must not contain
+	 * placeholders: the blanks become `____`. `start` is its size before the question.
+	 */
+	clearFromContext({ codeBlocks, headings, definitions, goals }: ConversionContext, start: ContextSize): void {
+		if (this.count === 0) return;
+		const clear = (text: string) => text.replace(PLACEHOLDER_PATTERN, "____");
+		for (let i = start.codeBlocks; i < codeBlocks.length; i++) codeBlocks[i] = clear(codeBlocks[i] ?? "");
+		for (const heading of headings.slice(start.headings)) heading.markdown = clear(heading.markdown);
+		for (const goal of goals.slice(start.goals)) goal.text = clear(goal.text);
+		for (const definition of definitions.slice(start.definitions)) {
+			definition.term = clear(definition.term);
+			definition.meaning = clear(definition.meaning);
 		}
 	}
 
