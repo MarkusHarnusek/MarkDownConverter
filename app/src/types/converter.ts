@@ -1,3 +1,5 @@
+import type { DocumentMeta, MetaIssue } from "./meta.ts";
+
 /** A page in the hierarchical structure used for sidebar navigation. */
 export interface PageNode {
 	/** Display name of the page. */
@@ -16,6 +18,10 @@ export interface ConversionResult {
 	codeBlocks: string[];
 	/** Number of headings. They get the ids 0, 1, 2… in document order. */
 	headingCount: number;
+	/** Data of the `#meta` section, or null when there is none. It is not part of `html`. */
+	meta: DocumentMeta | null;
+	/** What is wrong with the `#meta` section; empty when nothing is. */
+	metaIssues: MetaIssue[];
 }
 
 /**

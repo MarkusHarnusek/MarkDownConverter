@@ -12,6 +12,7 @@ import {
 	renderOrderedListItem,
 	renderUnorderedListItem,
 } from "../elements/list.ts";
+import { splitMeta } from "../elements/meta.ts";
 import { groupSignatureBlocks } from "../elements/signature.ts";
 import { matchSource, renderSources } from "../elements/sources.ts";
 import { TABLE_END, isTableRow, isTableSeparator, renderTableRow, renderTableStart } from "../elements/table.ts";
@@ -24,13 +25,17 @@ const BODY_CLOSE = "</div>";
 /**
  * Converts markdown to HTML in a single pass over its lines.
  *
+ * A `#meta` section at the top is read into `meta` and left out of the HTML.
+ *
  * Each line is checked against the delimited blocks first, in this order: `#codefs(lang)` …
  * `#codefe`, `#cal` … `#cal`, ``` fences and `#src[]()` lines. Any other line is a table row,
  * a list item, or goes to parseLine. A last pass merges signature markers into blocks.
  * The result is wrapped in a `markdown-body` element.
  */
 export function convertMarkdown(md: string): ConversionResult {
-	return new BlockParser(md.split("\n")).parse();
+	const { meta, issues, bodyStart } = splitMeta(md);
+	const body = new BlockParser(md.slice(bodyStart).split("\n")).parse();
+	return { ...body, meta, metaIssues: issues };
 }
 
 /** The state of one conversion. Use it once. */
@@ -56,7 +61,7 @@ class BlockParser {
 		this.lines = lines;
 	}
 
-	parse(): ConversionResult {
+	parse(): Omit<ConversionResult, "meta" | "metaIssues"> {
 		for (const line of this.lines) {
 			this.parseBlockLine(line);
 		}

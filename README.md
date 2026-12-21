@@ -21,7 +21,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 ## The `.mdp` File Format
 Files meant to be displayed use the `.mdp` extension. They are plain UTF-8 text: Markdown plus this project's custom syntax.
 
-Every `.mdp` file starts with a meta section between `#meta` and `#metae`, with at least a `title` and a `subject`. The converter does not read this section yet ([#7](https://github.com/MarkusHarnusek/MarkDownConverter/issues/7)): until it does, the section shows up as text in the output, and the field list may still change.
+Every `.mdp` file starts with a meta section between `#meta` and `#metae`, with at least a `title` and a `subject`. It holds data about the file, and is not part of the output. See [Meta Section](#meta-section).
 
 A complete example, `derivatives.mdp`:
 
@@ -45,6 +45,38 @@ f'(x) = 3x^2
 
 #src[Derivative on Wikipedia](https://en.wikipedia.org/wiki/Derivative)
 ```
+
+## Meta Section
+
+The section must start on the first line of the file. Each line is `name: value`, split at the first colon, so a value may contain colons.
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `title` | yes | text |
+| `subject` | yes | text |
+| `topic` | no | text |
+| `description` | no | text |
+| `tags` | no | comma-separated list |
+| `author` | no | text |
+| `language` | no | language code, such as `en` |
+| `created`, `updated` | no | `YYYY-MM-DD` |
+| `exam` | no | `YYYY-MM-DD` |
+| `difficulty` | no | 1 to 5 |
+
+One blank line after `#metae` belongs to the section, so it adds no space at the top of the output. Plain `.md` files need no meta section.
+
+`convertMarkdown` returns the data as `meta` (a `DocumentMeta`, or `null` without a section) and any problems as `metaIssues`; `MarkdownConverter` keeps both under the same names after `convert`. To read the data without converting, for example to list many files, use `readMeta`:
+
+```typescript
+import { readMeta } from "./app/src/index.ts";
+
+const { meta, issues } = readMeta(markdown);
+```
+
+- Fields that are not in the table are kept as text in `meta.extra`.
+- A missing required field, an invalid value, a repeated field or a line without a colon is reported as an issue, and never fails the conversion. An invalid value is left out of `meta`.
+- A section without `#metae` is reported too, and its lines are converted like any other text.
+- Values are plain text, not HTML: escape them (`escapeHtml`) before putting them into a page.
 
 ## How to Import and Use
 The converter is written in TypeScript and lives in `app/`. Use it from source with a bundler that compiles TypeScript, such as Vite:

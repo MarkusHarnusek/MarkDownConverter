@@ -1,6 +1,32 @@
+#meta
+title: Markdown Converter Showcase
+subject: Documentation
+topic: Syntax
+description: Every feature of the converter: the standard syntax and the extensions.
+tags: showcase, reference
+author: Markus Harnúšek
+language: en
+created: 2026-12-21
+#metae
+
 # Markdown Converter Showcase
 
 Welcome! This document demonstrates **every feature** of the converter. Edit it on the left and watch the preview update live.
+
+## Meta Section
+
+This file starts with a meta section between `#meta` and `#metae`. It is not shown in the preview: scroll to the top of the editor to see it. The converter returns it as data.
+
+```
+#meta
+title: Derivatives
+subject: Math
+tags: exam, chapter-3
+exam: 2027-01-15
+#metae
+```
+
+`title` and `subject` are required. The optional fields are `topic`, `description`, `tags`, `author`, `language`, `created`, `updated`, `exam` and `difficulty`.
 
 ## Text Formatting
 

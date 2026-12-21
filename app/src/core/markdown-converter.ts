@@ -1,9 +1,10 @@
-import type { PageNode } from "../types/index.ts";
+import type { DocumentMeta, MetaIssue, PageNode } from "../types/index.ts";
 import { convertMarkdown } from "./block-parser.ts";
 
 /**
- * Converts markdown to HTML, and keeps what the host page needs afterwards: the code of each
- * `#codefs` block for its copy buttons, and where the current page sits in the page structure.
+ * Converts markdown to HTML, and keeps what the host page needs afterwards: the meta data, the
+ * code of each `#codefs` block for its copy buttons, and where the current page sits in the page
+ * structure.
  *
  * The page must define the global functions described by HostGlobals.
  */
@@ -16,6 +17,12 @@ export class MarkdownConverter {
 
 	/** Plain text of each `#codefs` block of the last conversion, indexed by its `data-code-index`. */
 	codeBlocks: string[] = [];
+
+	/** Meta data of the last converted page, or null when it has no `#meta` section. */
+	meta: DocumentMeta | null = null;
+
+	/** What is wrong with the meta section of the last converted page. */
+	metaIssues: MetaIssue[] = [];
 
 	/** Every page path, in navigation order. */
 	flatStructure: string[];
@@ -42,9 +49,11 @@ export class MarkdownConverter {
 	convert(md: string, path: string): string {
 		this.currentPageIndex = this.flatStructure.indexOf(path);
 
-		const { html, codeBlocks, headingCount } = convertMarkdown(md);
+		const { html, codeBlocks, headingCount, meta, metaIssues } = convertMarkdown(md);
 		this.codeBlocks = codeBlocks;
 		this.headingCount = headingCount;
+		this.meta = meta;
+		this.metaIssues = metaIssues;
 		return html;
 	}
 
