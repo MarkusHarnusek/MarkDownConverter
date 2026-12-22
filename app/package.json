@@ -1,6 +1,6 @@
 {
 	"name": "@markusharnusek/markdown-converter",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"description": "Markdown (.mdp) to styled HTML with custom syntax extensions, and a React frame to show it.",
 	"license": "CC-BY-4.0",
 	"repository": {
