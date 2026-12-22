@@ -40,6 +40,7 @@ const BOX_LABELS = {
 	cycle: "Cycle",
 	venn: "Venn diagram",
 	svg: "Image",
+	trace: "Trace",
 } as const;
 
 export type BoxName = keyof typeof BOX_LABELS;

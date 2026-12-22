@@ -1,6 +1,7 @@
+import { findClosing } from "./brackets.ts";
 import { isCalculationDelimiter } from "../elements/calculation.ts";
 import { isCodeFence } from "../elements/code-block.ts";
-import { isFormattedCodeEnd, matchFormattedCodeStart } from "../elements/formatted-code-block.ts";
+import { isFormattedCodeEnd, matchFormattedCodeStart } from "../elements/code/formatted-code-block.ts";
 import { isHeading } from "../elements/heading.ts";
 import { isBlankLine } from "../elements/paragraph.ts";
 
@@ -64,12 +65,27 @@ const MATH_TAGS = ["formula", "steps", "matrix", "geo", "numline"] as const;
 /** The blocks of elements/diagram/. `#fig` is not one of them: it holds markdown. */
 const DIAGRAM_TAGS = ["flow", "chart", "tree", "mindmap", "timeline", "seq", "state", "er", "class", "cycle", "venn", "svg"] as const;
 const RAW_TAGS = [...MATH_TAGS, ...DIAGRAM_TAGS] as const;
+/**
+ * The blocks of elements/code/ whose lines are not markdown. `#out` takes no title, since output
+ * may start with a bracket. `#tabs` is not one of them: it holds `#codefs` blocks.
+ */
+const CODE_TAGS = ["out", "trace"] as const;
 /** The tags that are always a single line, with everything in their brackets. */
 const MATH_LINE_TAGS = ["plot", "truth", "unit", "chem"] as const;
-const TITLED_TAGS: ReadonlySet<string> = new Set(["exam", "cards", "toc", "glossary", "fig", ...BOX_TAGS, ...RAW_TAGS, ...MATH_LINE_TAGS]);
+const TITLED_TAGS: ReadonlySet<string> = new Set([
+	"exam",
+	"cards",
+	"toc",
+	"glossary",
+	"fig",
+	"trace",
+	...BOX_TAGS,
+	...RAW_TAGS,
+	...MATH_LINE_TAGS,
+]);
 
 /** The blocks that run up to an end tag. */
-export type BlockName = "q" | "cards" | "exam" | "fig" | (typeof BOX_TAGS)[number] | (typeof RAW_TAGS)[number];
+export type BlockName = "q" | "cards" | "exam" | "fig" | "tabs" | (typeof BOX_TAGS)[number] | (typeof RAW_TAGS)[number] | (typeof CODE_TAGS)[number];
 export type MathLineName = (typeof MATH_LINE_TAGS)[number];
 
 interface BlockRule {
@@ -100,7 +116,17 @@ const BLOCKS: ReadonlyMap<string, BlockRule> = new Map<BlockName, BlockRule>([
 	["fig", { sections: new Set(), endedBy: new Set(["fig", "q", "exam", "cards"]), canBeLine: true }],
 	...RAW_TAGS.map((name): [BlockName, BlockRule] => [
 		name,
-		{ sections: new Set(), endedBy: new Set(["q", "exam", "cards", "fig", ...BOX_TAGS, ...RAW_TAGS]), canBeLine: true, isRaw: true },
+		{ sections: new Set(), endedBy: new Set(["q", "exam", "cards", "fig", ...BOX_TAGS, ...RAW_TAGS, ...CODE_TAGS]), canBeLine: true, isRaw: true },
+	]),
+	["tabs", { sections: new Set(), endedBy: new Set(["tabs", "q", "exam", "cards"]) }],
+	...CODE_TAGS.map((name): [BlockName, BlockRule] => [
+		name,
+		{
+			sections: new Set(),
+			endedBy: new Set(["q", "exam", "cards", "fig", "tabs", ...BOX_TAGS, ...RAW_TAGS, ...CODE_TAGS]),
+			canBeLine: name === "out",
+			isRaw: true,
+		},
 	]),
 ]);
 
@@ -124,17 +150,6 @@ export function parseTag(line: string): BlockTag | null {
 	const title = TITLED_TAGS.has(name) ? take("[", "]") : null;
 	const options = take("(", ")");
 	return { name, title: title || null, options, content: rest.trim() };
-}
-
-/** Index of the bracket that closes the one `text` starts with, or -1. Brackets may be nested. */
-function findClosing(text: string, open: string, close: string): number {
-	if (!text.startsWith(open)) return -1;
-	let depth = 0;
-	for (let i = 0; i < text.length; i++) {
-		if (text[i] === open) depth++;
-		else if (text[i] === close && --depth === 0) return i;
-	}
-	return -1;
 }
 
 /** Splits comma-separated options, in lower case. */

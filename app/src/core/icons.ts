@@ -83,6 +83,7 @@ export const ICONS: Readonly<Record<IconName, string>> = {
 	class: icon('<rect x="3.5" y="3" width="17" height="18" rx="2.5"/><path d="M3.5 8.5h17M7.5 12.5h6M7.5 16.5h8"/>'),
 	cycle: icon('<path d="M20.5 12a8.5 8.5 0 0 1-15 5.5M3.5 12a8.5 8.5 0 0 1 15-5.5M19 2.5v4.25h-4.25M5 21.5v-4.25h4.25"/>'),
 	venn: icon('<circle cx="8.75" cy="12" r="6.25"/><circle cx="15.25" cy="12" r="6.25"/>'),
+	trace: icon('<path d="M4 5h7M4 12h7M4 19h7M17.5 4.5v15M14 16l3.5 3.5L21 16"/>'),
 	svg: icon(
 		'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3.5 17.5l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="8.75" r="1.25" fill="currentColor" stroke="none"/>',
 	),

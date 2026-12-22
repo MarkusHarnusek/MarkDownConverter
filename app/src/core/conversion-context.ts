@@ -26,6 +26,8 @@ export class ConversionContext {
 	/** How many `#fig` and `#svg` there are so far. */
 	figureCount = 0;
 	svgCount = 0;
+	/** How many `#tabs` there are so far: each needs a name for its radio buttons. */
+	tabGroupCount = 0;
 	/** The theorem or lemma that the next `#proof` belongs to. */
 	unprovenStatement: string | null = null;
 

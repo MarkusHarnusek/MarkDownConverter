@@ -428,15 +428,16 @@ h6.markdown-heading {
 	position: sticky;
 	left: 0;
 	flex: none;
-	padding: 0 var(--md-space-3) 0 var(--md-space-4);
 	background-color: var(--md-surface);
 	color: var(--md-text-muted);
 	text-align: right;
 	user-select: none;
 }
 
+/* The padding is on each number, so that a highlighted line is tinted up to the edge. */
 .markdown-formatted-code-line-number {
 	display: block;
+	padding: 0 var(--md-space-3) 0 var(--md-space-4);
 }
 
 .markdown-formatted-code-content-lines {
@@ -482,6 +483,286 @@ h6.markdown-heading {
 }
 
 /* .markdown-code-brackets, -curly-brackets and -dot keep the text color. */
+
+/* The file name (file=…) comes before the language. */
+.markdown-formatted-code-file {
+	color: var(--md-text);
+}
+
+.markdown-formatted-code-file + .markdown-formatted-code-language-name::before {
+	content: " · ";
+}
+
+/* Highlighted lines (hl=…): a tint across the line, and the accent edge of message blocks at its number */
+.markdown-formatted-code-line-number-marked,
+.markdown-code-line-marked {
+	background-color: color-mix(in srgb, var(--md-info) var(--md-tint), transparent);
+}
+
+.markdown-formatted-code-line-number-marked {
+	box-shadow: inset var(--md-accent-width) 0 0 var(--md-info);
+	color: var(--md-text);
+}
+
+/* Up to the right edge of the block */
+.markdown-code-line-marked {
+	margin-right: calc(-1 * var(--md-space-4));
+	padding-right: var(--md-space-4);
+}
+
+/* === #note: a number at the end of a line, and the notes below the code === */
+.markdown-code-note-marker {
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.4em;
+	height: 1.4em;
+	margin-left: var(--md-space-3);
+	padding: 0.1em 0.35em 0;
+	border-radius: 0.7em;
+	background-color: var(--md-text);
+	color: var(--md-bg);
+	font-family: var(--md-font-sans);
+	font-size: var(--md-text-xs);
+	font-weight: 600;
+	line-height: 1;
+	vertical-align: 0.1em;
+	user-select: none;
+}
+
+.markdown-code-notes {
+	display: grid;
+	gap: var(--md-space-2);
+	margin: 0;
+	padding: var(--md-space-3) var(--md-space-4);
+	border-top: var(--md-border-width) solid var(--md-border);
+	font-family: var(--md-font-sans);
+	font-size: var(--md-text-sm);
+	line-height: var(--md-line-height);
+	list-style: none;
+}
+
+.markdown-code-note {
+	display: flex;
+	align-items: baseline;
+	gap: var(--md-space-2);
+}
+
+.markdown-code-note > .markdown-code-note-marker {
+	flex: none;
+	margin-left: 0;
+}
+
+.markdown-code-note-line {
+	margin-right: var(--md-space-1);
+	color: var(--md-text-muted);
+	font-weight: 600;
+}
+
+/* === #out: what a program prints. Right below its code, the two are one block. === */
+.markdown-code-output {
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	font-size: var(--md-text-sm);
+}
+
+.markdown-code-output-heading {
+	display: flex;
+	align-items: center;
+	min-height: calc(2rem + 2 * var(--md-space-1));
+	margin: 0;
+	padding: var(--md-space-1) var(--md-space-4);
+	border-bottom: var(--md-border-width) solid var(--md-border);
+	color: var(--md-text-muted);
+	font-family: var(--md-font-sans);
+	font-size: var(--md-text-xs);
+	font-weight: 500;
+	user-select: none;
+}
+
+.markdown-code-output-content {
+	margin: 0; /* Resets the browser's <pre> margins */
+	padding: var(--md-space-3) var(--md-space-4);
+	overflow-x: auto;
+	font-family: var(--md-font-mono);
+	line-height: var(--md-line-height-code);
+	white-space: pre;
+}
+
+.markdown-body .markdown-formatted-code:has(+ .markdown-code-output) {
+	border-bottom-right-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.markdown-body .markdown-formatted-code + .markdown-code-output {
+	margin-top: 0;
+	border-top: 0;
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+
+/*
+ * === #tabs: the same code in several languages ===
+ * Each tab is a label with a radio button, followed by its panel. The labels come first, in one
+ * row, and the panel of the checked one below them. The copy button of a panel's code sits at the
+ * end of the row, which ::after keeps free.
+ */
+.markdown-code-tabs {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	overflow: hidden;
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	background-color: var(--md-surface);
+}
+
+.markdown-code-tabs::after {
+	content: "";
+	flex: 0 0 6.5rem;
+}
+
+.markdown-code-tab {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	min-height: calc(2rem + 2 * var(--md-space-1));
+	padding: 0 var(--md-space-4);
+	color: var(--md-text-muted);
+	font-family: var(--md-font-sans);
+	font-size: var(--md-text-xs);
+	font-weight: 500;
+	cursor: pointer;
+	user-select: none;
+	transition:
+		color var(--md-duration) var(--md-ease),
+		box-shadow var(--md-duration) var(--md-ease);
+}
+
+.markdown-code-tab:hover {
+	color: var(--md-text);
+}
+
+.markdown-code-tab:has(:checked) {
+	box-shadow: inset 0 calc(-1 * var(--md-accent-width)) 0 currentColor;
+	color: var(--md-text);
+	font-weight: 600;
+}
+
+/* Inside the frame, so that its clipping does not cut the ring */
+.markdown-code-tab:has(:focus-visible) {
+	outline: 2px solid var(--md-focus);
+	outline-offset: -2px;
+	border-radius: var(--md-radius);
+}
+
+.markdown-code-tab-input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: inherit;
+}
+
+.markdown-code-tab-panel {
+	display: none;
+	flex: 0 0 100%;
+	order: 1;
+	min-width: 0;
+	border-top: var(--md-border-width) solid var(--md-border);
+}
+
+.markdown-code-tab:has(:checked) + .markdown-code-tab-panel {
+	display: block;
+}
+
+/* The frame is that of the tabs. */
+.markdown-code-tab-panel > .markdown-formatted-code {
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+
+.markdown-code-tab-panel > .markdown-formatted-code:first-child > .markdown-formatted-code-header {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border-bottom: 0;
+}
+
+/* The tab shows the language already. */
+.markdown-code-tab-panel > .markdown-formatted-code:first-child .markdown-formatted-code-language {
+	display: none;
+}
+
+.markdown-body .markdown-code-tab-panel > .markdown-code-output {
+	border-width: var(--md-border-width) 0 0;
+	border-radius: 0;
+}
+
+.markdown-code-tab-panel > :not(.markdown-formatted-code, .markdown-code-output) {
+	margin-inline: var(--md-space-4);
+}
+
+.markdown-code-tab-panel > :last-child:not(.markdown-formatted-code, .markdown-code-output) {
+	margin-bottom: var(--md-space-3);
+}
+
+/* === #trace: the values of variables step by step === */
+.markdown-trace-name,
+.markdown-trace-value {
+	font-family: var(--md-font-mono);
+	font-size: var(--md-text-sm);
+}
+
+.markdown-trace-step,
+.markdown-trace-line {
+	color: var(--md-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.markdown-trace-set {
+	font-weight: 700;
+}
+
+.markdown-trace-kept {
+	color: var(--md-text-muted);
+}
+
+/* === #bigo: how much time and space an algorithm needs === */
+.markdown-complexity {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--md-space-2);
+	margin: 0;
+}
+
+.markdown-complexity-badge {
+	display: inline-flex;
+	overflow: hidden;
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	line-height: var(--md-line-height-tight);
+}
+
+.markdown-complexity-label,
+.markdown-complexity-value {
+	display: flex;
+	align-items: center;
+	padding: var(--md-space-1) var(--md-space-3);
+}
+
+.markdown-complexity-label {
+	border-right: var(--md-border-width) solid var(--md-border);
+	background-color: var(--md-surface);
+	color: var(--md-text-muted);
+	font-size: var(--md-text-xs);
+	font-weight: 600;
+}
+
+.markdown-complexity-text {
+	flex: 1 1 12rem;
+}
 
 /* === Tables: as wide as their content, and scroll when wider than the page === */
 .markdown-table {
@@ -1528,7 +1809,7 @@ h6.markdown-heading {
 	text-align: left;
 }
 
-.markdown-numbered-figure-content > :is(.markdown-box, .markdown-code-block, .markdown-formatted-code, .markdown-calculation) {
+.markdown-numbered-figure-content > :is(.markdown-box, .markdown-code-block, .markdown-formatted-code, .markdown-code-tabs, .markdown-code-output, .markdown-calculation) {
 	text-align: left;
 }
 
@@ -1938,8 +2219,8 @@ h6.markdown-heading {
 	background-color: var(--md-surface);
 }
 
-.markdown-explanation :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code),
-.markdown-model-answer :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code) {
+.markdown-explanation :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code, .markdown-code-tabs),
+.markdown-model-answer :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code, .markdown-code-tabs) {
 	background-color: var(--md-bg);
 }
 
@@ -2860,7 +3141,7 @@ h6.markdown-heading {
 	text-align: left;
 }
 
-.markdown-card-content :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code, .markdown-formatted-code-line-numbers) {
+.markdown-card-content :is(.markdown-code, .markdown-code-block, .markdown-calculation, .markdown-formatted-code, .markdown-code-tabs, .markdown-formatted-code-line-numbers) {
 	background-color: var(--md-bg);
 }
 
@@ -2953,12 +3234,18 @@ h6.markdown-heading {
 		padding-inline: var(--md-space-3);
 	}
 
-	.markdown-formatted-code-line-numbers {
+	.markdown-formatted-code-line-number {
 		padding-left: var(--md-space-3);
 	}
 
-	.markdown-formatted-code-header {
+	.markdown-formatted-code-header,
+	.markdown-code-output-heading {
 		padding-left: var(--md-space-3);
+	}
+
+	.markdown-code-output-content,
+	.markdown-code-notes {
+		padding-inline: var(--md-space-3);
 	}
 
 	.markdown-box-heading,
@@ -2997,6 +3284,11 @@ h6.markdown-heading {
 
 	.markdown-exam .markdown-question {
 		scroll-margin-top: 5rem;
+	}
+
+	/* As tall as the header of a code block, whose copy button sits next to the tabs */
+	.markdown-code-tab {
+		min-height: calc(var(--md-tap-target) + 2 * var(--md-space-1));
 	}
 
 	.markdown-formatted-code-copy,

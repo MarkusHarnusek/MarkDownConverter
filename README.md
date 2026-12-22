@@ -15,7 +15,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 
 - **Calculations**: Wrap calculations in `#cal` tags to create custom-styled calculation elements.
 
-- **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags.
+- **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags. Highlighted lines, file names, notes on lines, program output, tabs, traces and complexity badges are described in [Code](#code).
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
 - **Knowledge Structure**: Boxes for definitions, theorems, examples, summaries and more, a table of contents, a glossary, and links between notes. See [Knowledge Structure](#knowledge-structure).
 - **Math**: Formulas in LaTeX, derivations, matrices, function graphs, geometry, truth tables, unit conversions and chemical equations. See [Math](#math).
@@ -81,6 +81,53 @@ const { meta, issues } = readMeta(markdown);
 - A missing required field, an invalid value, a repeated field or a line without a colon is reported as an issue, and never fails the conversion. An invalid value is left out of `meta`.
 - A section without `#metae` is reported too, and its lines are converted like any other text.
 - Values are plain text, not HTML: escape them (`escapeHtml`) before putting them into a page.
+
+## Code
+
+`#codefs(language)` … `#codefe` highlights the code by language: C and C++ (`c`, `cpp`), Python (`python`, `py`), JavaScript and TypeScript (`js`, `ts`), Java, C# (`csharp`, `cs`), Go, Rust (`rust`, `rs`), SQL (`sql`, also `mysql`, `postgres`…) and Bash (`bash`, `sh`, `shell`). Each has its own keywords, comments (`#` in Python and Bash, `--` in SQL) and strings. Any other language is highlighted like C, and `#codefs(lang)` without options works as before.
+
+Options follow the language, separated by commas:
+
+| Option | Effect |
+| --- | --- |
+| `hl=2-4, 7` | Highlights lines 2 to 4 and 7. Ranges and numbers, separated by commas or spaces |
+| `file=main.ts` | Shows the file name in the header. Without a language, the extension is the language |
+| `start=10` | Number of the first line (1 if left out) |
+
+Line numbers, in `hl` and in `#note`, are always the numbers shown, so they count from `start`.
+
+These go right below the `#codefe` of the code they belong to:
+
+```text
+#note(3) The loop runs once per item.
+#out
+6
+#oute
+```
+
+- **`#note(line) text`**: explains a line. Its number appears at the end of the line, and the notes are listed below the code. The text may hold inline Markdown.
+- **`#out`**: what the program prints, as written, joined to the code above it. A single line needs no end tag: `#out Hello, World!`. Without one, it also ends at a blank line.
+
+And these stand on their own:
+
+```text
+#tabs
+(a #codefs block per language, each followed by its #out if any)
+#tabse
+
+#trace[Summing 1 to 3]
+2: sum = 0
+3: i = 1, sum = 1
+3: i = 2, sum = 3
+#tracee
+
+#bigo(O(n log n), O(n)) Merge sort
+#bigo(best = O(n), worst = O(n^2))
+```
+
+- **`#tabs`**: the same code in several languages. Every `#codefs` block between `#tabs` and `#tabse` is a tab, named after its file or language, and what follows it, such as `#out`, is part of that tab. The tabs are radio buttons: they need no script.
+- **`#trace`**: the values of variables step by step, one step per line: `name = value`, separated by commas, optionally after the line of the code (`3:`). It becomes a table with a column per variable; a value a step sets is bold, one it keeps is gray. An optional `[title]` puts it in a box.
+- **`#bigo(…)`**: badges for complexity: the first is the time, the second the space, or each is named (`worst = O(n^2)`). They are formulas: `log`, `ln`, `lg` and `sqrt(…)` are recognized, and `$…$` works too. Text after the brackets follows the badges.
 
 ## Knowledge Structure
 

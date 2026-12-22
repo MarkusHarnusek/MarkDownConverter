@@ -6,7 +6,18 @@ import { findHeading } from "./headings.ts";
 import { toPlainText } from "./plain-text.ts";
 import { isCalculationDelimiter, renderCalculation } from "../elements/calculation.ts";
 import { CODE_BLOCK_CLOSE, CODE_BLOCK_OPEN, isCodeFence, renderCodeLine } from "../elements/code-block.ts";
-import { isFormattedCodeEnd, matchFormattedCodeStart, renderFormattedCodeBlock } from "../elements/formatted-code-block.ts";
+import { renderComplexity } from "../elements/code/complexity.ts";
+import type { CodeNote, CodeOptions, FormattedCode } from "../elements/code/formatted-code-block.ts";
+import {
+	isFormattedCodeEnd,
+	matchCodeNote,
+	matchFormattedCodeStart,
+	parseCodeOptions,
+	renderFormattedCodeBlock,
+} from "../elements/code/formatted-code-block.ts";
+import { renderOutput } from "../elements/code/output.ts";
+import { renderTabs } from "../elements/code/tabs.ts";
+import { renderTrace } from "../elements/code/trace.ts";
 import { renderChart } from "../elements/diagram/chart.ts";
 import { renderClasses, renderEntities } from "../elements/diagram/entities.ts";
 import { renderFlow, renderState } from "../elements/diagram/flow.ts";
@@ -92,6 +103,9 @@ const BLOCK_RENDERERS: Readonly<Record<BlockName, (block: Block, context: Conver
 	cycle: renderCycle,
 	venn: renderVenn,
 	svg: renderRawSvg,
+	tabs: renderTabs,
+	out: renderOutput,
+	trace: renderTrace,
 };
 
 /** The math elements that are a single line, by tag. */
@@ -115,7 +129,8 @@ const LINE_RENDERERS: ReadonlyMap<string, (section: Section, context: Conversion
  *
  * Each other line is checked against the delimited blocks first, in this order: `#codefs(lang)`
  * … `#codefe`, `#cal` … `#cal`, ``` fences and `#src[]()` lines. Any other line is a table row,
- * a list item, or goes to parseLine. A last pass merges signature markers into blocks.
+ * a list item, or goes to parseLine. A `#codefs` block is rendered once the `#note` lines right
+ * below it are read. A last pass merges signature markers into blocks.
  *
  * What depends on the whole page is filled in at the very end: `#toc` and `#glossary`, then the
  * links to headings of the same page.
@@ -182,8 +197,11 @@ class BlockParser {
 	private calculationLines: string[] = [];
 	private inFormattedCode = false;
 	// Kept after `#codefe`, and only reset by the next `#codefs`.
-	private formattedCodeLanguage = "";
+	private formattedCodeOptions: CodeOptions = parseCodeOptions("");
+	private formattedCodeLine = 0;
 	private formattedCodeLines: string[] = [];
+	/** A block after its `#codefe`, which the `#note` lines right below it add to. */
+	private pendingCode: (FormattedCode & { notes: CodeNote[] }) | null = null;
 	private pendingSources: Source[] = [];
 
 	constructor(source: SourceLines, context: ConversionContext) {
@@ -198,7 +216,7 @@ class BlockParser {
 			if (end !== null) {
 				i = end;
 			} else {
-				this.parseBlockLine(this.lines[i] ?? "");
+				this.parseBlockLine(this.lines[i] ?? "", i);
 				i++;
 			}
 		}
@@ -227,6 +245,13 @@ class BlockParser {
 			const { html, end } = renderCardRun(this.source, start, this.context);
 			this.html.push(html);
 			return end;
+		}
+
+		if (tag?.name === "bigo") {
+			const line = this.source.firstLine + start;
+			this.closeContent();
+			this.html.push(renderComplexity({ tag, line, lines: [], firstLine: line + 1 }, this.context));
+			return start + 1;
 		}
 
 		const formula = readFormula(this.source, start);
@@ -258,27 +283,32 @@ class BlockParser {
 		return block.end;
 	}
 
-	/** Ends the sources, table or list that a block interrupts. */
+	/** Ends the code, sources, table or list that a block interrupts. */
 	private closeContent(): void {
+		this.flushCode();
 		this.flushSources();
 		this.closeTable();
 		this.closeLists();
 	}
 
-	private parseBlockLine(line: string): void {
-		const formattedCodeLanguage = matchFormattedCodeStart(line);
+	private parseBlockLine(line: string, index: number): void {
+		const lineNumber = this.source.firstLine + index;
+		const formattedCodeOptions = matchFormattedCodeStart(line);
+		const isInCode = this.inFormattedCode || this.inCalculation || this.inCodeBlock;
+		const note = isInCode ? null : matchCodeNote(line);
+		if (!note) this.flushCode();
 
-		if (formattedCodeLanguage !== null) {
+		if (formattedCodeOptions !== null) {
 			this.inFormattedCode = true;
-			this.formattedCodeLanguage = formattedCodeLanguage;
+			this.formattedCodeOptions = parseCodeOptions(formattedCodeOptions, (message) => this.context.report(lineNumber, message));
+			this.formattedCodeLine = lineNumber;
 			this.formattedCodeLines = [];
 		} else if (isFormattedCodeEnd(line)) {
 			// Kept from v1: this also fires when no block is open, and then renders the
 			// previous block again.
-			const index = this.context.codeBlocks.length;
-			this.context.codeBlocks.push(this.formattedCodeLines.join("\n"));
-			this.html.push(renderFormattedCodeBlock(this.formattedCodeLanguage, this.formattedCodeLines, index));
-			this.inFormattedCode = false;
+			this.endFormattedCode();
+		} else if (note) {
+			this.addCodeNote(note, line, lineNumber);
 		} else if (this.inFormattedCode) {
 			this.formattedCodeLines.push(line);
 		} else if (isCalculationDelimiter(line)) {
@@ -302,6 +332,49 @@ class BlockParser {
 				this.flushSources();
 				this.parseContentLine(line);
 			}
+		}
+	}
+
+	/** Keeps the block that `#codefe` ends until it is clear which `#note` lines follow it. */
+	private endFormattedCode(): void {
+		const { start, marked } = this.formattedCodeOptions;
+		const last = start + this.formattedCodeLines.length - 1;
+		const outside = [...marked].filter((line) => line < start || line > last);
+		if (this.inFormattedCode && outside.length > 0) {
+			this.context.report(this.formattedCodeLine, `hl=${outside.join(", ")}: the code has lines ${start} to ${last}.`);
+		}
+
+		const index = this.context.codeBlocks.length;
+		this.context.codeBlocks.push(this.formattedCodeLines.join("\n"));
+		this.pendingCode = { options: this.formattedCodeOptions, lines: this.formattedCodeLines, index, notes: [] };
+		this.inFormattedCode = false;
+	}
+
+	private addCodeNote(note: { line: number | null; text: string }, line: string, lineNumber: number): void {
+		const code = this.pendingCode;
+		if (!code) {
+			if (note.line !== null) {
+				this.context.report(lineNumber, "A #note explains a line of code: put it right below the #codefe of that code.");
+			}
+			this.flushSources();
+			this.parseContentLine(line);
+			return;
+		}
+		const { start } = code.options;
+		const last = start + code.lines.length - 1;
+		if (note.line === null || note.line < start || note.line > last) {
+			this.context.report(lineNumber, `#note needs the number of a line of the code above it, from ${start} to ${last}, such as #note(${start}).`);
+		} else if (note.text === "") {
+			this.context.report(lineNumber, "This #note is empty. Write the explanation after the line number.");
+		} else {
+			code.notes.push({ line: note.line, text: note.text });
+		}
+	}
+
+	private flushCode(): void {
+		if (this.pendingCode) {
+			this.html.push(renderFormattedCodeBlock(this.pendingCode));
+			this.pendingCode = null;
 		}
 	}
 
@@ -349,6 +422,7 @@ class BlockParser {
 
 	/** At the end of the input. An unclosed `#codefs` block is dropped. */
 	private closeOpenBlocks(): void {
+		this.flushCode();
 		this.closeLists();
 		if (this.inCodeBlock) {
 			this.html.push(CODE_BLOCK_CLOSE);

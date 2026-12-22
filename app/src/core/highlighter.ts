@@ -19,18 +19,25 @@ const TOKEN_CLASSES: Readonly<Record<ColoredTokenKind, string>> = {
 	dot: "markdown-code-dot",
 };
 
-/** Highlights code, returning one `<p>` per line. The input is raw: escaping happens here. */
-export function highlightCode(lines: readonly string[]): string[] {
-	return lines.map((line) => highlightLine(line));
+/**
+ * Highlights code, returning one `<p>` per line. The input is raw: escaping happens here.
+ * `language` is a name as in `#codefs(…)`; one the highlighter does not know is read like C.
+ */
+export function highlightCode(lines: readonly string[], language = "c"): string[] {
+	return lines.map((line) => highlightLine(line, language));
 }
 
 /**
  * Highlights one line of code as a `<p class="markdown-code-line">`, which the stylesheet makes
  * keep its whitespace. An empty line becomes `<br>`.
  */
-export function highlightLine(line: string): string {
-	const html = line === "" ? "<br>" : tokenizeLine(line).map(renderToken).join("");
-	return `<p class="markdown-code-line">${html}</p>`;
+export function highlightLine(line: string, language = "c"): string {
+	return `<p class="markdown-code-line">${line === "" ? "<br>" : highlightTokens(line, language)}</p>`;
+}
+
+/** The highlighted tokens of one line, without the element around them. */
+export function highlightTokens(line: string, language = "c"): string {
+	return tokenizeLine(line, language).map(renderToken).join("");
 }
 
 function renderToken({ kind, value }: CodeToken): string {
