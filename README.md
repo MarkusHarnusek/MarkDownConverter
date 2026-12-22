@@ -99,4 +99,4 @@ Issues, ideas and pull requests are welcome.
 
 ## License
 
-[CC BY 4.0](./LICENSE): use it freely, with attribution. Some style aspects were co-developed by [7XDev](https://github.com/7XDev).
+[MIT License](./LICENSE). Some style aspects were co-developed by [7XDev](https://github.com/7XDev).
