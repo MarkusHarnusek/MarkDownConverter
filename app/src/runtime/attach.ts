@@ -1,5 +1,6 @@
 import { ACTION_EVENTS, actionAttribute } from "../elements/self-test/action.ts";
 import type { MarkdownAction, MarkdownHostOptions, SelfTestAction } from "../types/index.ts";
+import { scrollToTop } from "./motion.ts";
 import { createSelfTest } from "./self-test.ts";
 
 /** How long the copy button shows its result. */
@@ -42,7 +43,7 @@ export function attachMarkdown(container: HTMLElement, options: MarkdownHostOpti
 				if (node === container) break;
 			}
 			for (const element of marked) run(element, element.getAttribute(attribute) as MarkdownAction, event);
-			if (type === "click" && marked.length === 0) scrollToHeading(container, event);
+			if (type === "click" && marked.length === 0) followLocalLink(container, event);
 		};
 		container.addEventListener(type, listener);
 		return { type, listener };
@@ -54,11 +55,22 @@ export function attachMarkdown(container: HTMLElement, options: MarkdownHostOpti
 }
 
 /**
+ * Scrolls the heading with this id (see `ConversionResult.headings`) to the top of the box that
+ * scrolls it, and only that box: a frame's content moves, the page around it does not. Returns
+ * false when `container` has no such heading. To find a heading by its text, use `findHeading`.
+ */
+export function scrollToHeading(container: Element, id: number): boolean {
+	const heading = container.querySelector(`[id="${id}"]`);
+	if (heading) scrollToTop(heading);
+	return heading !== null;
+}
+
+/**
  * Links to a part of the same page (`#3`, a heading) scroll to it in this container, without
  * touching the address. Heading ids repeat between conversions, and the host's router may own
  * the hash.
  */
-function scrollToHeading(container: HTMLElement, event: Event): void {
+function followLocalLink(container: HTMLElement, event: Event): void {
 	if (!(event.target instanceof Element) || (event as MouseEvent).button !== 0) return;
 	const link = event.target.closest<HTMLAnchorElement>("a[href^='#']");
 	const id = link?.getAttribute("href")?.slice(1);
@@ -66,7 +78,7 @@ function scrollToHeading(container: HTMLElement, event: Event): void {
 	const target = container.querySelector(`#${CSS.escape(decodeURIComponent(id))}`);
 	if (!target) return;
 	event.preventDefault();
-	target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+	scrollToTop(target);
 }
 
 /** Copies the code of the block around `button`, and says so in its label, a live region. */

@@ -1,0 +1,38 @@
+# Use it in your app
+
+The converter is the package `@markusharnusek/markdown-converter` on GitHub Packages. It has no dependencies of its own; React is only needed for the frame.
+
+## Install
+
+GitHub Packages asks for a token even for public packages. Create a classic personal access token with the `read:packages` scope and set it as `GITHUB_TOKEN`. Then add an `.npmrc` next to your `package.json`:
+
+```
+@markusharnusek:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+#codefs(sh)
+npm install @markusharnusek/markdown-converter
+#codefe
+
+## Show a document
+
+`MarkdownFrame` shows one `.mdp` file and scrolls on its own. It fills the height its parent gives it.
+
+#codefs(tsx, file=Notes.tsx)
+import "@markusharnusek/markdown-converter/styles.css";
+import { MarkdownFrame } from "@markusharnusek/markdown-converter/react";
+
+export function Notes() {
+	return (
+		<div style={{ height: "100vh" }}>
+			<MarkdownFrame src="/notes/intro.mdp" theme="system" />
+		</div>
+	);
+}
+#codefe
+
+Pass `source` instead of `src` when you already have the text. The quizzes and flash cards report what the reader did through `onAnswer`, `onExamResult`, `onCardRated` and `onGoalChecked`, and `onOpenNote` opens `[[Other notes]]`.
+
+#ih Without React
+#ib Convert with MarkdownConverter, put the HTML in an element, and call attachMarkdown on it once. The README on GitHub shows how.

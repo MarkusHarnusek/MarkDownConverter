@@ -3,167 +3,23 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>Markdown Converter Showcase</title>
+		<title>Markdown Converter</title>
+		<meta name="description" content="Write .mdp notes with math, diagrams, flash cards and quizzes, and see them rendered as you type." />
+		<!-- Sets the theme before the first paint, so a dark page does not flash light. -->
+		<script>
+			{
+				let stored = null;
+				try {
+					stored = localStorage.getItem("theme");
+				} catch {} // Storage may be blocked, in an embedded frame for example
 
-		<link rel="stylesheet" href="/src/markdown-styles.css" />
-
-		<style>
-			body {
-				margin: 0;
-				padding: 2rem;
-				line-height: 1.6;
-				font-family: "league-spartan", sans-serif;
-				background-color: var(--md-bg);
-				color: var(--md-text);
+				const isDark = stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+				document.documentElement.classList.toggle("dark-mode", isDark);
 			}
-
-			.container {
-				max-width: 1400px;
-				margin: 0 auto;
-				display: grid;
-				grid-template-columns: 1fr 1fr;
-				gap: 2rem;
-			}
-
-			.editor-panel,
-			.preview-panel {
-				display: flex;
-				flex-direction: column;
-				min-width: 0;
-				height: 80vh;
-			}
-
-			h1 {
-				margin-top: 0;
-				margin-bottom: 1rem;
-				color: var(--md-text);
-			}
-
-			#markdown-input {
-				flex: 1;
-				padding: 1rem;
-				font-family: "Courier New", monospace;
-				font-size: 14px;
-				border: 1px solid var(--md-border);
-				border-radius: 5px;
-				background-color: var(--md-surface);
-				color: var(--md-text);
-				resize: none;
-				transition: border-color var(--md-duration) var(--md-ease);
-			}
-
-			#markdown-input::selection {
-				background-color: var(--md-selection);
-				color: var(--md-selection-text);
-			}
-
-			#markdown-input:hover {
-				border-color: var(--md-text-muted);
-			}
-
-			#markdown-input:focus-visible {
-				border-color: var(--md-focus);
-				outline: 1px solid var(--md-focus);
-			}
-
-			/* As tall as the editor, plus the status line */
-			.preview-panel {
-				height: calc(80vh + 1.75rem);
-			}
-
-			/* The vertical padding is inside, so that the numbers of an exam stick to the very top */
-			#markdown-output > .markdown-body {
-				padding: 1rem 0;
-			}
-
-			#markdown-output {
-				flex: 1;
-				padding: 0 1rem;
-				border: 1px solid var(--md-border);
-				border-radius: 5px;
-				background-color: var(--md-bg);
-				overflow-y: auto;
-			}
-
-			/* What the preview reports: a mistake in the source, or a result */
-			#status {
-				height: 1.75rem;
-				padding-top: 0.25rem;
-				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
-				color: var(--md-text-muted);
-				font-size: var(--md-text-sm);
-			}
-
-			.theme-toggle {
-				position: fixed;
-				z-index: 10;
-				top: 1rem;
-				right: 1rem;
-				padding: 0.5rem 1rem;
-				border: 1px solid var(--md-border);
-				border-radius: var(--md-radius);
-				background-color: var(--md-surface);
-				color: var(--md-text);
-				font: inherit;
-				cursor: pointer;
-				transition:
-					background-color var(--md-duration) var(--md-ease),
-					border-color var(--md-duration) var(--md-ease),
-					color var(--md-duration) var(--md-ease),
-					transform var(--md-duration) var(--md-ease);
-			}
-
-			.theme-toggle:hover {
-				background-color: var(--md-surface-hover);
-			}
-
-			.theme-toggle:active {
-				transform: scale(var(--md-press-scale));
-			}
-
-			.theme-toggle:focus-visible {
-				outline: 2px solid var(--md-focus);
-				outline-offset: 2px;
-			}
-
-			/* Small screens: the preview first, the editor below it */
-			@media (max-width: 60rem) {
-				body {
-					padding: 1rem;
-				}
-
-				/* Room for the theme button above the first heading */
-				.container {
-					padding-top: 2.5rem;
-					grid-template-columns: minmax(0, 1fr);
-				}
-
-				.preview-panel {
-					order: -1;
-				}
-			}
-		</style>
+		</script>
 	</head>
 	<body>
-		<button id="themeToggle" class="theme-toggle">
-			<span class="icon-text">Dark Mode</span>
-		</button>
-
-		<div class="container">
-			<div class="editor-panel">
-				<h1>Markdown Input</h1>
-				<textarea id="markdown-input" placeholder="Enter your markdown here..."></textarea>
-			</div>
-
-			<div class="preview-panel">
-				<h1>Live Preview</h1>
-				<div id="markdown-output"></div>
-				<output id="status"></output>
-			</div>
-		</div>
-
-		<script type="module" src="/src/main.ts"></script>
+		<div id="root"></div>
+		<script type="module" src="/src/showcase/main.tsx"></script>
 	</body>
 </html>

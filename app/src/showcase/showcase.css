@@ -1,0 +1,480 @@
+/*
+ * The showcase page. The colors, type and spacing are the converter's own --md-… tokens (from
+ * markdown-styles.css, through the markdown-theme class on <html>), so the page follows the
+ * preview's theme. The one addition is the ink of the source pane: the source and the printed
+ * page are two materials side by side.
+ */
+
+.app {
+	--ink: #15213a;
+	--ink-line: #2a3a5c;
+	--ink-text: #dce4f2; /* 13:1 on the ink */
+	--ink-muted: #93a3bf; /* 6.4:1 */
+	--ink-accent: #8fb3ff; /* 7.7:1 */
+	--ink-warning: #f0c36a; /* 10:1 */
+	--bar-height: 2.75rem;
+
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr);
+	height: 100dvh;
+}
+
+/* The page is exactly one screen: only the panes scroll, each on its own. */
+html,
+body {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	background-color: var(--md-bg);
+	color: var(--md-text);
+	font-family: var(--md-font-sans);
+}
+
+/* === Top bar === */
+.topbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--md-space-3) var(--md-space-4);
+	padding: var(--md-space-2) var(--md-space-4) var(--md-space-2) var(--md-space-6);
+	border-bottom: var(--md-border-width) solid var(--md-border);
+}
+
+.brand {
+	display: flex;
+	align-items: baseline;
+	gap: var(--md-space-3);
+	min-width: 0;
+}
+
+.wordmark {
+	margin: 0;
+	font-size: 1.5rem;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.03em;
+}
+
+.tagline {
+	margin: 0;
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+}
+
+.tools {
+	display: flex;
+	gap: var(--md-space-2);
+	margin-left: auto;
+}
+
+.tool {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.25rem;
+	padding: 0 var(--md-space-3);
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+	background: transparent;
+	color: var(--md-text);
+	font: inherit;
+	font-size: var(--md-text-sm);
+	font-weight: 500;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color var(--md-duration) var(--md-ease),
+		transform var(--md-duration) var(--md-ease);
+}
+
+.tool:hover {
+	background-color: var(--md-surface-hover);
+}
+
+.tool:active {
+	transform: scale(var(--md-press-scale));
+}
+
+.tool-icon {
+	width: 2.25rem;
+	padding: 0;
+}
+
+:is(.tool, .switch button, .contents button, .problems button, .problems summary, .ink-button):focus-visible {
+	outline: 2px solid var(--md-focus);
+	outline-offset: 2px;
+}
+
+/* Edit or Preview, on narrow screens only */
+.switch {
+	display: none;
+	padding: 2px;
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius);
+}
+
+.switch button {
+	min-height: 2rem;
+	padding: 0 var(--md-space-3);
+	border: 0;
+	border-radius: var(--md-radius-sm);
+	background: transparent;
+	color: var(--md-text-muted);
+	font: inherit;
+	font-size: var(--md-text-sm);
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.switch button[aria-pressed="true"] {
+	background-color: var(--md-text);
+	color: var(--md-bg);
+}
+
+/* === Workspace: source, seam, preview === */
+.workspace {
+	display: grid;
+	grid-template-columns: var(--split, 42%) auto minmax(0, 1fr);
+	min-height: 0;
+}
+
+.pane {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* The source */
+.source {
+	background-color: var(--ink);
+	color: var(--ink-text);
+	color-scheme: dark;
+}
+
+.pane-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--md-space-3);
+	min-height: var(--bar-height);
+	padding: 0 var(--md-space-6);
+	border-bottom: var(--md-border-width) solid var(--ink-line);
+	font-size: var(--md-text-xs);
+	transition: box-shadow var(--md-duration) var(--md-ease);
+}
+
+/* Where the typing goes: the textarea itself has no ring, so the line under its head lights up. */
+.source:has(.editor:focus-visible) .pane-head {
+	box-shadow: 0 1px 0 1px var(--ink-accent);
+}
+
+.file {
+	color: var(--ink-muted);
+	font-family: var(--md-font-mono);
+}
+
+.ink-button {
+	padding: var(--md-space-1) var(--md-space-2);
+	border: var(--md-border-width) solid var(--ink-line);
+	border-radius: var(--md-radius-sm);
+	background: transparent;
+	color: var(--ink-text);
+	font: inherit;
+	cursor: pointer;
+}
+
+.ink-button:hover {
+	border-color: var(--ink-muted);
+}
+
+.editor-wrap {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+}
+
+.editor {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: var(--md-space-4) var(--md-space-6) var(--md-space-6);
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font-family: var(--md-font-mono);
+	font-size: 0.875rem;
+	line-height: 1.7;
+	tab-size: 4;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	caret-color: var(--ink-accent);
+	scrollbar-color: var(--ink-line) transparent;
+	resize: none;
+	outline: none;
+}
+
+.editor::selection {
+	background-color: rgb(143 179 255 / 0.32);
+}
+
+/* Measures where a line starts; see Editor.tsx */
+.editor-mirror {
+	bottom: auto;
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.problems {
+	margin: 0;
+	padding: var(--md-space-3) var(--md-space-6);
+	border-top: var(--md-border-width) solid var(--ink-line);
+	color: var(--ink-muted);
+	font-size: var(--md-text-xs);
+}
+
+.problems summary {
+	color: var(--ink-warning);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.problems ul {
+	max-height: 30vh;
+	margin: var(--md-space-2) 0 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.problems button {
+	display: block;
+	width: 100%;
+	padding: var(--md-space-1) 0;
+	border: 0;
+	background: none;
+	color: var(--ink-text);
+	font: inherit;
+	line-height: var(--md-line-height-tight);
+	text-align: left;
+	cursor: pointer;
+}
+
+.problems button:hover .problem-line {
+	text-decoration: underline;
+}
+
+.problem-line {
+	color: var(--ink-accent);
+	font-weight: 600;
+}
+
+/* The seam: a hairline that thickens to the accent when it is held, hovered or focused. */
+.seam {
+	z-index: 1;
+	width: 11px;
+	margin-inline: -5px;
+	background: linear-gradient(var(--md-border), var(--md-border)) center / 1px 100% no-repeat;
+	cursor: col-resize;
+	touch-action: none;
+	transition: background-size var(--md-duration) var(--md-ease);
+}
+
+.seam:is(:hover, :active, :focus-visible) {
+	background-image: linear-gradient(var(--md-link), var(--md-link));
+	background-size: 3px 100%;
+	outline: none;
+}
+
+/* The preview */
+.preview {
+	background-color: var(--md-bg);
+}
+
+.preview .preview-frame {
+	flex: 1;
+	height: auto;
+	min-height: 0;
+	padding-inline: clamp(var(--md-space-4), 4vw, 3.5rem);
+}
+
+.preview .preview-frame > .markdown-body {
+	padding-block: var(--md-space-6) 4rem;
+}
+
+/* === Contents === */
+.contents {
+	inset: auto;
+	top: 3.75rem;
+	right: var(--md-space-4);
+	width: min(20rem, calc(100vw - 2rem));
+	max-height: min(70vh, 36rem);
+	margin: 0;
+	padding: var(--md-space-2);
+	overflow-y: auto;
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius-lg);
+	background-color: var(--md-bg);
+	color: var(--md-text);
+	box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.4);
+}
+
+.contents ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.contents button {
+	display: block;
+	width: 100%;
+	padding: var(--md-space-2) var(--md-space-3);
+	border: 0;
+	border-radius: var(--md-radius);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: var(--md-text-sm);
+	line-height: var(--md-line-height-tight);
+	text-align: left;
+	cursor: pointer;
+}
+
+.contents button:hover {
+	background-color: var(--md-surface-hover);
+}
+
+.contents li[data-level="1"] button {
+	font-weight: 700;
+}
+
+.contents li[data-level="2"] button {
+	padding-left: var(--md-space-6);
+	color: var(--md-text-muted);
+}
+
+.contents li[data-level="2"] button:hover {
+	color: var(--md-text);
+}
+
+/* === Install === */
+.install {
+	width: min(48rem, calc(100vw - 2rem));
+	height: min(46rem, calc(100dvh - 2rem));
+	padding: 0;
+	border: var(--md-border-width) solid var(--md-border);
+	border-radius: var(--md-radius-lg);
+	background-color: var(--md-bg);
+	color: var(--md-text);
+}
+
+.install::backdrop {
+	background-color: rgb(12 18 32 / 0.6);
+}
+
+.install-body {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+.install-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: var(--md-space-3) var(--md-space-4) var(--md-space-3) var(--md-space-6);
+	border-bottom: var(--md-border-width) solid var(--md-border);
+}
+
+.install-head h2 {
+	margin: 0;
+	font-size: var(--md-text-md);
+	font-weight: 700;
+}
+
+.install .install-frame {
+	flex: 1;
+	height: auto;
+	min-height: 0;
+	padding-inline: var(--md-space-6);
+}
+
+.install .install-frame > .markdown-body {
+	padding-block: var(--md-space-6);
+}
+
+/* === Touch and narrow screens === */
+@media (pointer: coarse) {
+	.tool,
+	.switch button {
+		min-height: var(--md-tap-target);
+	}
+
+	.tool-icon {
+		width: var(--md-tap-target);
+	}
+}
+
+@media (max-width: 52rem) {
+	.topbar {
+		padding-left: var(--md-space-4);
+	}
+
+	.tagline {
+		display: none;
+	}
+
+	.switch {
+		display: inline-flex;
+	}
+
+	/* The bar has two rows here: the name and the switch, then the tools */
+	.contents {
+		top: 6.75rem;
+	}
+
+	.wordmark {
+		font-size: 1.25rem;
+	}
+
+	.switch {
+		margin-left: auto;
+	}
+
+	.tools {
+		flex: 1 0 100%;
+		margin-left: 0;
+	}
+
+	.tools .tool-icon {
+		margin-left: auto;
+	}
+
+	.workspace {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.seam {
+		display: none;
+	}
+
+	.app[data-view="preview"] .source,
+	.app[data-view="source"] .preview {
+		display: none;
+	}
+
+	.pane-head,
+	.problems {
+		padding-inline: var(--md-space-4);
+	}
+
+	.editor {
+		padding-inline: var(--md-space-4);
+	}
+}

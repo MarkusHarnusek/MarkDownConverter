@@ -11,7 +11,7 @@ created: 2026-12-21
 
 # Markdown Converter Showcase
 
-Welcome! This document demonstrates **every feature** of the converter. Edit it on the left and watch the preview update live.
+Welcome! This document demonstrates **every feature** of the converter. Edit the source and watch the preview update as you type.
 
 ## Meta Section
 
@@ -51,13 +51,13 @@ A [regular link](https://github.com) opens in a new tab.
 
 A standard image:
 
-![Info icon](/src/assets/icons/circle-info.svg)
+![Info icon](showcase/circle-info.svg)
 
 Images can be scaled with the custom `(<width>)` or `(<width>x<height>)` extension:
 
-![Small icon](/src/assets/icons/circle-check.svg)(32)
+![Small icon](showcase/circle-check.svg)(32)
 
-![Wide icon](/src/assets/icons/triangle-exclamation.svg)(96x48)
+![Wide icon](showcase/triangle-exclamation.svg)(96x48)
 
 ## Lists
 
@@ -1318,10 +1318,10 @@ SPI & I2C & UART :: Serial
 
 `#fig[Caption]` numbers any content: an image, a table, or a diagram.
 
-#fig[A circuit with a battery, a switch, a resistor and an LED] ![Circuit diagram](/showcase/circuit.svg)(320)
+#fig[A circuit with a battery, a switch, a resistor and an LED] ![Circuit diagram](showcase/circuit.svg)(320)
 
 ```
-#fig[A circuit with a battery, a switch, a resistor and an LED] ![Circuit diagram](/showcase/circuit.svg)(320)
+#fig[A circuit with a battery, a switch, a resistor and an LED] ![Circuit diagram](showcase/circuit.svg)(320)
 ```
 
 #fig[From source code to program]
@@ -1650,7 +1650,7 @@ The assembler creates object files
 Each line has a position in percent, from the left and from the top, and the name.
 
 #q(4p) Name the parts of the circuit.
-#label(/showcase/circuit.svg) Circuit diagram with four numbered parts
+#label(showcase/circuit.svg) Circuit diagram with four numbered parts
 (10, 62) Battery; Voltage source
 (33, 32) Switch
 (67, 32) Resistor
@@ -1659,7 +1659,7 @@ Each line has a position in percent, from the left and from the top, and the nam
 
 ```
 #q(4p) Name the parts of the circuit.
-#label(/showcase/circuit.svg) Circuit diagram with four numbered parts
+#label(showcase/circuit.svg) Circuit diagram with four numbered parts
 (10, 62) Battery; Voltage source
 (33, 32) Switch
 #qe

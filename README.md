@@ -232,14 +232,14 @@ Headings are found by their text; case and formatting make no difference. If sev
 Only your page knows where the other notes are, so it has to open them. Pass `onOpenNote` to `attachMarkdown`, or as a prop of `MarkdownFrame`:
 
 ```typescript
-import { attachMarkdown, findHeading } from "@markusharnusek/markdown-converter";
+import { attachMarkdown, findHeading, scrollToHeading } from "@markusharnusek/markdown-converter";
 
 attachMarkdown(output, {
     async onOpenNote({ page, heading }) {  // as written in the link
         await showPage(page);              // your function: converts and shows the page
         if (heading) {
             const found = findHeading(converter.headings, heading);
-            if (found) output.querySelector(`[id="${found.id}"]`)?.scrollIntoView();
+            if (found) scrollToHeading(output, found.id); // scrolls only the box that holds it
         }
     },
 });
@@ -616,6 +616,23 @@ export function Notes() {
 | `onAnswer`, `onExamResult`, `onCardRated`, `onGoalChecked` | What the reader did. See [Connecting the Page](#connecting-the-page). |
 | `onConvert` | Called after each conversion with the result: `meta`, `headings`, `questions`, `issues`… |
 | `className`, `style`, `aria-label` | Passed to the frame. |
+| `ref` | Gives `scrollToHeading(idOrText)`, which scrolls the frame, and not the page, to a heading, and `element`, the frame itself. |
+
+#### Contents and Outlines
+
+The frame has no contents menu of its own, because every app shows navigation its own way. It gives you what one needs: the `headings` from `onConvert` (`id`, `level`, `text`), and `scrollToHeading` on a ref. For a table of contents inside the document itself, there is `#toc` (see [Knowledge Structure](#knowledge-structure)).
+
+```tsx
+const frame = useRef<MarkdownFrameHandle>(null);
+const [headings, setHeadings] = useState<Heading[]>([]);
+
+<nav>
+    {headings.filter((h) => h.level <= 2).map((h) => (
+        <button key={h.id} onClick={() => frame.current?.scrollToHeading(h.id)}>{h.text}</button>
+    ))}
+</nav>
+<MarkdownFrame ref={frame} source={notes} onConvert={(result) => setHeadings(result.headings)} />
+```
 
 The HTML is built from a string, so the frame also renders on the server; only the controls need the browser. The HTML is not sanitized: show only Markdown you trust.
 
@@ -633,7 +650,7 @@ attachMarkdown(output, { getCode: (index) => converter.codeBlocks[index] }); // 
 output.innerHTML = converter.convert("# Hello World!", "");                // as often as you like
 ```
 
-The generated HTML has no inline event handlers: each control names its action in a `data-md-…` attribute, and `attachMarkdown` listens once on the container. It handles the copy buttons, links to other notes and headings, and the self-testing elements. It returns a function that removes its listeners. `app/src/main.ts` shows it in use.
+The generated HTML has no inline event handlers: each control names its action in a `data-md-…` attribute, and `attachMarkdown` listens once on the container. It handles the copy buttons, links to other notes and headings, and the self-testing elements. It returns a function that removes its listeners. `scrollToHeading(container, id)` scrolls a heading into view inside the box that scrolls it, without moving the page around it.
 
 ### Styling and Themes
 
@@ -645,7 +662,7 @@ Dark mode is either the `dark-mode` class on `<html>`, for the whole page, or `d
 
 Raise `version` in `app/package.json`, then push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`. The workflow in `.github/workflows/publish.yml` builds the package and publishes it. To build it locally, run `npm run build:lib` in `app/`: it writes `app/lib/`.
 
-To see every feature, run `npm install` and then `npm run dev` in `app/`: it opens the showcase, an editor with a live preview.
+To see every feature, open the showcase at <https://markusharnusek.github.io/MarkDownConverter/>, an editor with a live preview. To run it locally, run `npm install` and then `npm run dev` in `app/`. It is a React app in `app/src/showcase/` that uses `MarkdownFrame`, and `.github/workflows/pages.yml` deploys it on every push to `main`.
 
 Note that empty lines will be display as a `<br>` in the html to enhance spacing flexibility. Spacing is consistent: one empty line between two blocks is one line of text, two empty lines are two lines, and blocks with no empty line between them are a small fixed gap apart. A heading has extra space above it and stays close to what it introduces. Consecutive lines of text stay together, like the lines of one paragraph.
 

@@ -5,6 +5,7 @@
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"types": [],
+		"jsx": "react-jsx",
 
 		/* Type-check only: Vite compiles. Imports name the .ts file. */
 		"noEmit": true,

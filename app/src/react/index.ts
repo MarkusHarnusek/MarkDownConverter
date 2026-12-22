@@ -1,7 +1,21 @@
 // The React entry point of the package: `@markusharnusek/markdown-converter/react`.
-import { createElement, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
+import {
+	createElement,
+	forwardRef,
+	useCallback,
+	useEffect,
+	useId,
+	useImperativeHandle,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+	type CSSProperties,
+	type ReactElement,
+} from "react";
 import { convertMarkdown } from "../core/block-parser.ts";
-import { attachMarkdown } from "../runtime/attach.ts";
+import { findHeading } from "../core/headings.ts";
+import { attachMarkdown, scrollToHeading } from "../runtime/attach.ts";
 import type { ConversionResult, MarkdownHostOptions } from "../types/index.ts";
 
 /** `inherit` follows the `dark-mode` class on <html>; `system` follows the reader's setting. */
@@ -25,6 +39,17 @@ export interface MarkdownFrameProps extends Omit<MarkdownHostOptions, "getCode">
 	"aria-label"?: string;
 }
 
+/** What a ref to `MarkdownFrame` gives. */
+export interface MarkdownFrameHandle {
+	/** The scrolling element, or null before it is mounted. */
+	readonly element: HTMLDivElement | null;
+	/**
+	 * Scrolls the frame, and only the frame, to a heading: its id (`headings[i].id` from
+	 * `onConvert`), or its text, matched like `[[#Heading]]`. Returns false when there is none.
+	 */
+	scrollToHeading(heading: number | string): boolean;
+}
+
 /**
  * A scrolling frame that shows one markdown document, with all its controls working. It fills
  * the height its parent gives it. Import the styles once: `@markusharnusek/markdown-converter/styles.css`.
@@ -34,8 +59,11 @@ export interface MarkdownFrameProps extends Omit<MarkdownHostOptions, "getCode">
  *   <MarkdownFrame src="/notes/intro.mdp" theme="system" onOpenNote={({ page }) => navigate(page)} />
  * </div>
  * ```
+ *
+ * Build your own contents or outline from `onConvert`'s `headings`, and jump with a ref's
+ * `scrollToHeading`.
  */
-export function MarkdownFrame(props: MarkdownFrameProps): ReactElement {
+export const MarkdownFrame = forwardRef<MarkdownFrameHandle, MarkdownFrameProps>(function MarkdownFrame(props, ref): ReactElement {
 	const { source, src, theme = "inherit", className, style, onConvert } = props;
 	const fetched = useFetchedText(source === undefined ? src : undefined, props.onLoadError);
 	const text = source ?? fetched ?? "";
@@ -60,6 +88,20 @@ export function MarkdownFrame(props: MarkdownFrameProps): ReactElement {
 		});
 	}, []);
 
+	useImperativeHandle(
+		ref,
+		() => ({
+			get element() {
+				return frame.current;
+			},
+			scrollToHeading(heading) {
+				const id = typeof heading === "number" ? heading : findHeading(latest.current.result.headings, heading)?.id;
+				return id !== undefined && frame.current !== null && scrollToHeading(frame.current, id);
+			},
+		}),
+		[],
+	);
+
 	// Only when the document changes, not when the host passes a new callback.
 	useEffect(() => onConvert?.(result), [result]);
 
@@ -82,7 +124,7 @@ export function MarkdownFrame(props: MarkdownFrameProps): ReactElement {
 		tabIndex: 0,
 		dangerouslySetInnerHTML: { __html: html },
 	});
-}
+});
 
 /** The text at `url`, or null while it loads, when it fails, and without a url. */
 function useFetchedText(url: string | undefined, onError: ((error: unknown) => void) | undefined): string | null {

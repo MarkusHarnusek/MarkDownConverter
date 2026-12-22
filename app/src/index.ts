@@ -6,7 +6,7 @@
 export { MarkdownConverter, MarkdownConverter as default } from "./core/markdown-converter.ts";
 export { convertMarkdown } from "./core/block-parser.ts";
 export { readMeta } from "./elements/meta.ts";
-export { attachMarkdown } from "./runtime/attach.ts";
+export { attachMarkdown, scrollToHeading } from "./runtime/attach.ts";
 export { createSelfTest } from "./runtime/self-test.ts";
 export { matchesAnswer } from "./core/answer.ts";
 export { findHeading } from "./core/headings.ts";
