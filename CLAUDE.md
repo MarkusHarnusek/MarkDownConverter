@@ -81,7 +81,11 @@ Details that span files:
 
 ## Docs
 
-`README.md` documents the custom syntax (image scaling, message blocks, `#cal`, `#codefs/#codefe`, `#src[]()`, knowledge structure, math, diagrams, self-testing). Update it when adding or changing syntax.
+`README.md` is a short overview: logo, highlights (one screenshot per row), why use it, a table of what it can do, quick start. Keep it compact; details go in `docs/`.
+
+- `docs/syntax.md` documents the custom syntax (meta, code, tags and layout, knowledge structure, math, diagrams, self-testing). Update it when adding or changing syntax, and the table in the README when adding a whole kind of element.
+- `docs/usage.md` documents the library: installing, `MarkdownFrame`, `attachMarkdown`, themes, callbacks.
+- `assets/` (repo root, not `app/src/assets/`) holds `logo.svg` and the README's `screenshots/`, rendered dark at 680 px wide, 2× scale. The showcase's favicon, `app/public/favicon.svg`, is the logo's mark without the text.
 
 ## Rules regarding versioning (git)
 
