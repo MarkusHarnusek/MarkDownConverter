@@ -229,22 +229,25 @@ The flag is `volatile`.
 
 Headings are found by their text; case and formatting make no difference. If several have the same text, the first one counts. A link to a heading that is not in the document is listed in `issues`.
 
-Only your page knows where the other notes are, so it has to open them. It defines `openNote`:
+Only your page knows where the other notes are, so it has to open them. Pass `onOpenNote` to `attachMarkdown`, or as a prop of `MarkdownFrame`:
 
 ```typescript
-import MarkdownConverter, { findHeading } from "./app/src/index.ts";
+import { attachMarkdown, findHeading } from "@markusharnusek/markdown-converter";
 
-window.openNote = async (link) => {
-    const { notePage, noteHeading } = link.dataset; // as written in the link
-    await showPage(notePage);                       // your function: converts and shows the page
-    if (noteHeading) {
-        const heading = findHeading(converter.headings, noteHeading);
-        if (heading) document.getElementById(String(heading.id))?.scrollIntoView();
-    }
-};
+attachMarkdown(output, {
+    async onOpenNote({ page, heading }) {  // as written in the link
+        await showPage(page);              // your function: converts and shows the page
+        if (heading) {
+            const found = findHeading(converter.headings, heading);
+            if (found) output.querySelector(`[id="${found.id}"]`)?.scrollIntoView();
+        }
+    },
+});
 ```
 
-To save checked goals, pass `onGoalChecked` to `createSelfTest` (see [Connecting the Page](#connecting-the-page)). To restore them, set `checked` on the checkboxes after converting: their `data-goal-index` indexes `goals`.
+Links to a heading of the same page scroll inside their container and leave the address alone.
+
+To save checked goals, pass `onGoalChecked` (see [Connecting the Page](#connecting-the-page)). To restore them, set `checked` on the checkboxes after converting: their `data-goal-index` indexes `goals`.
 
 The content is also returned as data: `headings`, `definitions` and `goals`, both by `convertMarkdown` and on `MarkdownConverter` after `convert`.
 
@@ -543,12 +546,12 @@ Both options are optional: `pass` sets the percentage needed to pass (50% if lef
 
 ### Connecting the Page
 
-Checking and scoring needs one global function, which the library makes:
+Checking and scoring is done by `attachMarkdown`, on the element that shows the HTML. `MarkdownFrame` calls it for you and takes the same callbacks as props:
 
 ```typescript
-import MarkdownConverter, { createSelfTest } from "./app/src/index.ts";
+import { attachMarkdown } from "@markusharnusek/markdown-converter";
 
-window.selfTest = createSelfTest({
+attachMarkdown(output, {
     onAnswer: (result) => save(result),     // a question outside an exam was checked
     onExamResult: (result) => save(result), // an exam was finished, or an open answer graded
     onCardRated: (result) => save(result),  // a flash card was rated
@@ -556,36 +559,91 @@ window.selfTest = createSelfTest({
 });
 ```
 
-Set it once: it works for every later conversion. The callbacks are optional, and nothing is saved without them. Converting again starts all questions and decks fresh.
+Call it once: it works for every later conversion shown in that element. The callbacks are optional, and nothing is saved without them. Converting again starts all questions and decks fresh.
 
 The content is also returned as data: `convertMarkdown` returns `questions`, `exams` and `cardSets`, and `MarkdownConverter` keeps them under the same names after `convert`. The results refer to them by index. Cards and prompts are Markdown, not HTML.
 
 Mistakes in the source, such as a missing end tag or a question without a right option, are listed in `issues` with their line, and never fail the conversion.
 
 ## How to Import and Use
-The converter is written in TypeScript and lives in `app/`. Use it from source with a bundler that compiles TypeScript, such as Vite:
 
-1. Clone the repository to your local machine.
-2. Include the stylesheet in the `.html` file:
-    ```html
-    <link rel="stylesheet" href="./app/src/markdown-styles.css"/>
-    ```
-3. Import `MarkdownConverter` in your script:
-    ```typescript
-    import MarkdownConverter from "./app/src/index.ts";
-    ```
-4. Convert Markdown to HTML:
-   ```typescript
-   const converter = new MarkdownConverter([]);
-   const htmlContent = converter.convert(`# Hello World!`, "");
-   document.body.innerHTML = htmlContent;
-   ```
-5. Define the global functions the generated HTML calls. `app/src/main.ts` shows all of them:
-    - `copyCodeBlock(button)`, for the copy button of code blocks. Its block's `data-code-index` indexes `converter.codeBlocks`, and you can report the result in the button's `.markdown-formatted-code-copy-label`.
-    - `selfTest`, for questions, exams, flash cards and learning goals: `window.selfTest = createSelfTest()`. See [Connecting the Page](#connecting-the-page).
-    - `openNote(link)`, for links to other notes. See [Links Between Notes](#links-between-notes).
+The converter is published to GitHub Packages as `@markusharnusek/markdown-converter`. It has no runtime dependencies; React is only needed for the `/react` entry point.
 
-The output is wrapped in `<div class="markdown-body">`, and the stylesheet only styles what is inside it. Colors, type sizes and spacing are `--md-…` custom properties on `:root`: override them to theme the output, or use them in your own page (for example `background: var(--md-bg)`).
+### Installing
+
+GitHub Packages needs a token to install from, even for a public package. Create a classic personal access token with the `read:packages` scope, then in the project that uses the converter:
+
+1. Add an `.npmrc` next to its `package.json` (commit this one, it holds no secret):
+    ```ini
+    @markusharnusek:registry=https://npm.pkg.github.com
+    //npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+    ```
+2. Set `GITHUB_TOKEN` to the token in your environment (in GitHub Actions, the workflow's own `secrets.GITHUB_TOKEN` works, with `packages: read`), and install:
+    ```sh
+    npm install @markusharnusek/markdown-converter
+    ```
+
+### In React
+
+`MarkdownFrame` is a scrolling frame that shows one `.mdp` document, with every control working. It fills the height its parent gives it.
+
+```tsx
+import "@markusharnusek/markdown-converter/styles.css";
+import { MarkdownFrame } from "@markusharnusek/markdown-converter/react";
+import intro from "./notes/intro.mdp?raw"; // Vite; or pass src="/notes/intro.mdp" to fetch it
+
+export function Notes() {
+    return (
+        <div style={{ height: "100vh" }}>
+            <MarkdownFrame
+                source={intro}
+                theme="system"
+                onOpenNote={({ page, heading }) => navigate(page, heading)}
+                onExamResult={(result) => save(result)}
+                onConvert={({ meta, headings, issues }) => setOutline(headings)}
+            />
+        </div>
+    );
+}
+```
+
+| Prop | What it does |
+|------|--------------|
+| `source` | The markdown to show. |
+| `src` | Or the URL of a `.mdp` file to fetch; the frame scrolls to the top when it changes. `onLoadError` is told when it fails. |
+| `theme` | `inherit` (default: follows the `dark-mode` class on `<html>`), `light`, `dark` or `system` (follows the reader's setting). |
+| `onOpenNote` | Opens a `[[Page#Heading]]` link. See [Links Between Notes](#links-between-notes). |
+| `onAnswer`, `onExamResult`, `onCardRated`, `onGoalChecked` | What the reader did. See [Connecting the Page](#connecting-the-page). |
+| `onConvert` | Called after each conversion with the result: `meta`, `headings`, `questions`, `issues`… |
+| `className`, `style`, `aria-label` | Passed to the frame. |
+
+The HTML is built from a string, so the frame also renders on the server; only the controls need the browser. The HTML is not sanitized: show only Markdown you trust.
+
+Several frames can share a page. Their element ids repeat, though (headings are `0`, `1`…), so a link from outside a frame to a heading should search that frame: `frame.querySelector('[id="3"]')`.
+
+### Without React
+
+```typescript
+import "@markusharnusek/markdown-converter/styles.css";
+import MarkdownConverter, { attachMarkdown } from "@markusharnusek/markdown-converter";
+
+const converter = new MarkdownConverter([]);
+const output = document.getElementById("output")!;
+attachMarkdown(output, { getCode: (index) => converter.codeBlocks[index] }); // once
+output.innerHTML = converter.convert("# Hello World!", "");                // as often as you like
+```
+
+The generated HTML has no inline event handlers: each control names its action in a `data-md-…` attribute, and `attachMarkdown` listens once on the container. It handles the copy buttons, links to other notes and headings, and the self-testing elements. It returns a function that removes its listeners. `app/src/main.ts` shows it in use.
+
+### Styling and Themes
+
+The output is wrapped in `<div class="markdown-body">`, and the stylesheet only styles what is inside it. Colors, type sizes and spacing are `--md-…` custom properties on `.markdown-body`: override them there to theme the output. To use them in your own page, add the `markdown-theme` class to the element (for example `<html class="markdown-theme">`, then `background: var(--md-bg)`).
+
+Dark mode is either the `dark-mode` class on `<html>`, for the whole page, or `data-md-theme="dark"` or `"light"` on any element around the output, which wins over the class. `MarkdownFrame`'s `theme` prop sets that attribute.
+
+### Publishing a New Version
+
+Raise `version` in `app/package.json`, then push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`. The workflow in `.github/workflows/publish.yml` builds the package and publishes it. To build it locally, run `npm run build:lib` in `app/`: it writes `app/lib/`.
 
 To see every feature, run `npm install` and then `npm run dev` in `app/`: it opens the showcase, an editor with a live preview.
 
@@ -600,7 +658,7 @@ A: Yes, you can add your own fonts to the `assets/fonts` directory and update th
 A: Yes, the converter fully supports images. Simply include them in your Markdown, and they will be rendered seamlessly in the HTML output.
 
 **Q: Are themes supported?**
-A: Yes, the Markdown Converter comes with built-in support for both dark and light themes: add the `dark-mode` class to `<html>` for the dark theme. Every color, size and spacing value is a documented `--md-…` CSS variable in `markdown-styles.css`, so you can customize the themes to suit your needs.
+A: Yes, the Markdown Converter comes with built-in support for both dark and light themes: add the `dark-mode` class to `<html>`, or `data-md-theme="dark"` to an element around the output (see [Styling and Themes](#styling-and-themes)). Every color, size and spacing value is a documented `--md-…` CSS variable in `markdown-styles.css`, so you can customize the themes to suit your needs.
 
 **Q: Can it load Markdown files?**
 A: Yes. The `loadMarkdown(path)` method fetches a `.md` or `.mdp` file and returns its text, which you then pass to `convert`. It returns `""` if the server responds with an error.

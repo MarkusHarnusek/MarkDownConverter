@@ -1,5 +1,5 @@
 // The showcase page: an editor with a live preview. Not part of the library.
-import MarkdownConverter, { createSelfTest } from "./index.ts";
+import MarkdownConverter, { attachMarkdown } from "./index.ts";
 import showcaseMarkdown from "./showcase.mdp?raw";
 
 const converter = new MarkdownConverter([], []);
@@ -31,33 +31,13 @@ function applyTheme(isDark: boolean): void {
 	}
 }
 
-// Called by the generated HTML.
-window.copyCodeBlock = async (button) => {
-	const codeBlock = button.closest(".markdown-formatted-code");
-	const index = Number.parseInt(codeBlock?.getAttribute("data-code-index") ?? "", 10);
-	const code = converter.codeBlocks[index];
-	const label = button.querySelector(".markdown-formatted-code-copy-label");
-
-	const showLabel = (text: string) => {
-		if (label) label.textContent = text;
-	};
-
-	if (code === undefined) {
-		return;
-	}
-
-	try {
-		await navigator.clipboard.writeText(code);
-		showLabel("Copied!");
-	} catch (err) {
-		console.error("Failed to copy code: ", err);
-		showLabel("Failed");
-	}
-	setTimeout(() => showLabel("Copy"), 2000);
-};
-
-// Also called by the generated HTML. A study app would save these results; the showcase shows them.
-window.selfTest = createSelfTest({
+// Makes the controls of the preview work, for every conversion. A study app would save these
+// results and open the other page; the showcase shows what it was told.
+attachMarkdown(output, {
+	getCode: (index) => converter.codeBlocks[index],
+	onOpenNote({ page, heading }) {
+		status.textContent = `onOpenNote: page "${page}"${heading ? `, heading "${heading}"` : ""}`;
+	},
 	onAnswer({ questionIndex, score, points }) {
 		status.textContent = `onAnswer: question ${questionIndex}, ${score} of ${points}`;
 	},
@@ -71,11 +51,6 @@ window.selfTest = createSelfTest({
 		status.textContent = `onGoalChecked: goal ${goalIndex}, ${checked ? "checked" : "not checked"}`;
 	},
 });
-
-// Also called by the generated HTML. An app would open the page; the showcase has only this one.
-window.openNote = ({ dataset: { notePage, noteHeading } }) => {
-	status.textContent = `openNote: page "${notePage}"${noteHeading ? `, heading "${noteHeading}"` : ""}`;
-};
 
 themeToggle.addEventListener("click", () => {
 	const isDark = !document.documentElement.classList.contains("dark-mode");

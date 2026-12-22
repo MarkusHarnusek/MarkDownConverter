@@ -1,0 +1,30 @@
+# Publishes the package to GitHub Packages when a version tag is pushed: `git tag v0.1.0 && git push origin v0.1.0`.
+# The tag must match the version in app/package.json.
+name: Publish package
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: "@markusharnusek"
+      - run: npm ci
+      - name: Check that the tag matches the version
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

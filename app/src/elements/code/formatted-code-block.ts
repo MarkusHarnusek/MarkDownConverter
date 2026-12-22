@@ -114,9 +114,9 @@ export function matchCodeNote(line: string): { line: number | null; text: string
 }
 
 /**
- * A highlighted block with line numbers and a copy button. The button calls the host's
- * global `copyCodeBlock(button)`, which finds the code by `index` (`data-code-index`) and
- * may report the result in the button's `.markdown-formatted-code-copy-label`, a live region.
+ * A highlighted block with line numbers and a copy button. `attachMarkdown` handles the button:
+ * it finds the code by `index` (`data-code-index`) and reports the result in the button's
+ * `.markdown-formatted-code-copy-label`, a live region.
  *
  * Highlighted lines are marked on the number and the code. A note puts its number at the end of
  * its line, and is listed below the code with the line it explains.
@@ -142,7 +142,7 @@ export function renderFormattedCodeBlock({ options, lines, index, notes }: Forma
 	return `<div class="markdown-formatted-code" data-code-index="${index}">
 	<div class="markdown-formatted-code-header">
 		<span class="markdown-formatted-code-language">${fileName}${languageName}</span>
-		<button type="button" class="markdown-formatted-code-copy" onclick="copyCodeBlock(this)">${ICONS.copy}<span class="markdown-formatted-code-copy-label" aria-live="polite">Copy</span></button>
+		<button type="button" class="markdown-formatted-code-copy" data-md-click="copy-code">${ICONS.copy}<span class="markdown-formatted-code-copy-label" aria-live="polite">Copy</span></button>
 	</div>
 	<div class="markdown-formatted-code-content">
 		<div class="markdown-formatted-code-line-numbers" aria-hidden="true">${lineNumbers}</div>

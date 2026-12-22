@@ -10,7 +10,7 @@ import { checkQuestion, isAnswered, isChecked, readResult, resetQuestion, reveal
 const questionsOf = (exam: Element) => Array.from(exam.querySelectorAll<HTMLElement>(".markdown-question"));
 const pagesOf = (exam: Element) => Array.from(exam.querySelectorAll<HTMLElement>(".markdown-exam-page"));
 const buttonOf = (exam: Element, action: string) =>
-	exam.querySelector<HTMLButtonElement>(`.markdown-exam-footer button[onclick*="'${action}'"]`);
+	exam.querySelector<HTMLButtonElement>(`.markdown-exam-footer button[data-md-click="${action}"]`);
 
 const isFinished = (exam: HTMLElement) => exam.dataset.finished !== undefined;
 const isPaged = (exam: HTMLElement) => exam.dataset.paged !== undefined;
@@ -158,7 +158,7 @@ export function showResult(exam: HTMLElement): ExamResult {
 	panel.style.setProperty("--md-score", `${fraction * 100}%`);
 	panel.hidden = false;
 	const hasMistakes = questions.some((question) => question.graded && question.score < question.points);
-	panel.querySelector<HTMLElement>(`button[onclick*="'exam-retry'"]`)!.hidden = !hasMistakes;
+	panel.querySelector<HTMLElement>(`button[data-md-click="exam-retry"]`)!.hidden = !hasMistakes;
 	return result;
 }
 

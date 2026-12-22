@@ -21,8 +21,8 @@ interface NoteLink {
 }
 
 /**
- * A link to another page calls the host's global `openNote`: only the host knows where its pages
- * are. A link to a heading of the same page is finished by linkHeadings.
+ * A link to another page goes to the host's `onOpenNote` (see `attachMarkdown`): only the host
+ * knows where its pages are. A link to a heading of the same page is finished by linkHeadings.
  */
 export function renderNoteLinks(text: string): string {
 	return replaceNoteLinks(text, ({ page, heading, label }) => {
@@ -31,7 +31,7 @@ export function renderNoteLinks(text: string): string {
 		if (page === "") return `<a ${target} class="markdown-link">${content}</a>`;
 		return (
 			`<a href="#" data-note-page="${escapeFully(page)}"${heading && ` ${target}`} class="markdown-link markdown-note-link" ` +
-			`onclick="event.preventDefault(); openNote(this)">${ICONS.note}${content}</a>`
+			`data-md-click="open-note">${ICONS.note}${content}</a>`
 		);
 	});
 }

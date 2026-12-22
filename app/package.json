@@ -1,15 +1,53 @@
 {
-	"name": "markdown-converter",
-	"private": true,
-	"version": "0.0.0",
+	"name": "@markusharnusek/markdown-converter",
+	"version": "0.1.0",
+	"description": "Markdown (.mdp) to styled HTML with custom syntax extensions, and a React frame to show it.",
+	"license": "CC-BY-4.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/MarkusHarnusek/MarkDownConverter.git",
+		"directory": "app"
+	},
 	"type": "module",
+	"exports": {
+		".": {
+			"types": "./lib/index.d.ts",
+			"default": "./lib/index.js"
+		},
+		"./react": {
+			"types": "./lib/react/index.d.ts",
+			"default": "./lib/react.js"
+		},
+		"./styles.css": "./lib/styles.css"
+	},
+	"files": [
+		"lib"
+	],
+	"sideEffects": [
+		"*.css"
+	],
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com"
+	},
 	"scripts": {
 		"dev": "vite --open",
 		"build": "tsc && vite build",
+		"build:lib": "tsc && vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
+		"prepublishOnly": "npm run build:lib",
 		"preview": "vite preview",
 		"typecheck": "tsc"
 	},
+	"peerDependencies": {
+		"react": ">=18"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		}
+	},
 	"devDependencies": {
+		"@types/react": "^19.3.4",
+		"react": "^19.3.1",
 		"typescript": "^7.1.2",
 		"vite": "^7.0.0"
 	}

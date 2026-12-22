@@ -29,7 +29,7 @@ const states = new WeakMap<HTMLElement, DeckState>();
 
 const cardsOf = (deck: Element) => Array.from(deck.querySelectorAll<HTMLElement>(".markdown-card"));
 const find = <T extends HTMLElement>(deck: Element, selector: string) => deck.querySelector<T>(selector);
-const actionButton = (deck: Element, action: string) => find<HTMLButtonElement>(deck, `button[onclick*="'${action}'"]`);
+const actionButton = (deck: Element, action: string) => find<HTMLButtonElement>(deck, `button[data-md-click="${action}"]`);
 
 function stateOf(deck: HTMLElement): DeckState {
 	let state = states.get(deck);

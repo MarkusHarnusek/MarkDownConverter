@@ -1,0 +1,14 @@
+{
+	// Writes the package's .d.ts files into lib/. Vite writes the JavaScript.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": false,
+		"declaration": true,
+		"emitDeclarationOnly": true,
+		"rewriteRelativeImportExtensions": true,
+		"rootDir": "src",
+		"outDir": "lib"
+	},
+	"include": [],
+	"files": ["src/index.ts", "src/react/index.ts"]
+}

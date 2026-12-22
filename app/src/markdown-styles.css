@@ -1,7 +1,11 @@
 /*
  * Styles for the HTML that the converter generates. Everything is scoped to `.markdown-body`,
- * the element that wraps each conversion, except the design tokens below, which the host page
- * may also use and override. Dark mode: add the `dark-mode` class to <html>.
+ * the element that wraps each conversion. The design tokens below are set on it too, and on any
+ * element of the host with the `markdown-theme` class, which may use and override them.
+ *
+ * Dark mode, either way:
+ *  - the `dark-mode` class on <html>, for the whole page;
+ *  - `data-md-theme="dark"` or `"light"` on any element around the output, which wins over it.
  */
 
 @font-face {
@@ -12,7 +16,10 @@
 }
 
 /* === Design tokens === */
-:root {
+.markdown-body,
+.markdown-theme {
+	color-scheme: light; /* Scroll bars and form controls follow the theme */
+
 	/* Typography */
 	--md-font-sans: "league-spartan", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 	--md-font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -121,7 +128,11 @@
 	--md-mark-pink: #ffd6ea;
 }
 
-:root.dark-mode {
+/* As specific as the light tokens, and after them. A `data-md-theme="light"` around the element keeps it light. */
+:is(.markdown-body, .markdown-theme):where(:root.dark-mode, :root.dark-mode *, [data-md-theme="dark"], [data-md-theme="dark"] *):not(
+		:where([data-md-theme="light"], [data-md-theme="light"] *)
+	) {
+	color-scheme: dark;
 	--md-bg: #1a1a1a;
 	--md-text: #e6e6e3;
 	--md-text-muted: #a3a3a0;
@@ -194,12 +205,34 @@
 
 /* No motion for people who ask for none: every duration above becomes instant. */
 @media (prefers-reduced-motion: reduce) {
-	:root {
+	.markdown-body,
+	.markdown-theme {
 		--md-duration: 0ms;
 		--md-duration-slow: 0ms;
 		--md-duration-slower: 0ms;
 		--md-press-scale: 1;
 	}
+}
+
+/*
+ * === Frame ===
+ * A scrolling box for one document: the React component's element. It fills the height its
+ * parent gives it. The vertical padding is inside the body, so that what sticks to the top of
+ * the box (the numbers of an exam) sticks to its very edge.
+ */
+.markdown-frame {
+	display: block;
+	height: 100%;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding-inline: var(--md-space-4);
+	background-color: var(--md-bg);
+	color: var(--md-text);
+}
+
+.markdown-frame > .markdown-body {
+	margin-inline: auto;
+	padding-block: var(--md-space-4);
 }
 
 .markdown-icon {
@@ -3494,7 +3527,8 @@ h6.markdown-heading {
 
 /* === Small screens: a tighter heading scale, but the body stays 18px === */
 @media (max-width: 40rem) {
-	:root {
+	.markdown-body,
+	.markdown-theme {
 		--md-heading-5: 1.3125rem;
 		--md-heading-4: 1.375rem;
 		--md-heading-3: 1.5rem;

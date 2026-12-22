@@ -16,13 +16,10 @@ import {
 } from "./question.ts";
 
 /**
- * Makes the `selfTest` function of HostGlobals, which the generated HTML calls to check answers,
- * score exams and turn flash cards. It needs no setup per conversion: everything it has to know
- * is in the HTML. Pass callbacks to save what the reader did.
- *
- * ```ts
- * window.selfTest = createSelfTest({ onExamResult: (result) => save(result) });
- * ```
+ * Makes the handler of the controls of the generated HTML, which checks answers, scores exams and
+ * turns flash cards. `attachMarkdown` makes one and calls it; use this only to wire the events
+ * yourself. It needs no setup per conversion: everything it has to know is in the HTML. Pass
+ * callbacks to save what the reader did.
  */
 export function createSelfTest(callbacks: SelfTestCallbacks = {}): SelfTestHandler {
 	const questionOf = (element: Element) => element.closest<HTMLElement>(".markdown-question")!;

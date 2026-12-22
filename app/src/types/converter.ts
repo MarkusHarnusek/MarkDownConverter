@@ -1,6 +1,6 @@
 import type { Definition, Goal, Heading } from "./knowledge.ts";
 import type { DocumentMeta, MetaIssue } from "./meta.ts";
-import type { BlockIssue, CardSet, Exam, Question, SelfTestHandler } from "./self-test.ts";
+import type { BlockIssue, CardSet, Exam, Question, SelfTestAction, SelfTestCallbacks } from "./self-test.ts";
 
 /** A page in the hierarchical structure used for sidebar navigation. */
 export interface PageNode {
@@ -40,38 +40,29 @@ export interface ConversionResult {
 	issues: BlockIssue[];
 }
 
-/**
- * Global functions the page that shows the HTML must define: the HTML calls them from
- * inline event handlers. Declare them on `Window` to type your implementation:
- *
- * ```ts
- * declare global { interface Window extends HostGlobals {} }
- * ```
- */
-export interface HostGlobals {
-	/**
-	 * Copies the code of the `#codefs` block that contains `button`. The block
-	 * (`.markdown-formatted-code`) has a `data-code-index` attribute that indexes
-	 * `MarkdownConverter.codeBlocks`. To report the result, set the text of the button's
-	 * `.markdown-formatted-code-copy-label`: it is a live region, so screen readers announce it.
-	 */
-	copyCodeBlock(button: HTMLButtonElement): void | Promise<void>;
-
-	/**
-	 * Runs the questions, exams, flash cards and learning goals. The library brings the implementation; pass
-	 * callbacks to save what the reader did:
-	 *
-	 * ```ts
-	 * window.selfTest = createSelfTest({ onExamResult: (result) => save(result) });
-	 * ```
-	 */
-	selfTest: SelfTestHandler;
-
-	/**
-	 * Opens the page that a `[[Page#Heading]]` link points to. `link.dataset.notePage` is the
-	 * page as written, and `link.dataset.noteHeading` the text of the heading, if there is one:
-	 * convert the page, then look the heading up with `findHeading(converter.headings, text)`.
-	 * Links to a heading of the same page work without it.
-	 */
-	openNote(link: HTMLAnchorElement): void | Promise<void>;
+/** Where a `[[Page#Heading]]` link points. */
+export interface NoteTarget {
+	/** The page as written. */
+	page: string;
+	/** The text of the heading, or "" for the top of the page. */
+	heading: string;
 }
+
+/** What the host page tells `attachMarkdown`, besides the self-test callbacks. */
+export interface MarkdownHostOptions extends SelfTestCallbacks {
+	/**
+	 * The plain text of the `#codefs` block with this `data-code-index`: pass
+	 * `(i) => converter.codeBlocks[i]`. Without it, the copy button copies the text as shown.
+	 */
+	getCode?(index: number): string | undefined;
+
+	/**
+	 * Opens the page that a `[[Page#Heading]]` link points to: convert the page, then look the
+	 * heading up with `findHeading(converter.headings, target.heading)`. Links to a heading of the
+	 * same page work without it.
+	 */
+	onOpenNote?(target: NoteTarget, link: HTMLAnchorElement): void | Promise<void>;
+}
+
+/** What a control in the generated HTML asks for: a self-test action, or one of the host's. */
+export type MarkdownAction = SelfTestAction | "copy-code" | "open-note";

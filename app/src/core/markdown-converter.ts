@@ -6,7 +6,7 @@ import { convertMarkdown } from "./block-parser.ts";
  * code of each `#codefs` block for its copy buttons, the headings, the questions, exams and flash
  * cards, the definitions and learning goals, and where the current page sits in the page structure.
  *
- * The page must define the global functions described by HostGlobals.
+ * Call `attachMarkdown` on the element that shows the HTML, to make its controls work.
  */
 export class MarkdownConverter {
 	/** Number of headings in the last conversion. */

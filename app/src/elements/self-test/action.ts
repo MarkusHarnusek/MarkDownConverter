@@ -1,8 +1,18 @@
 import type { SelfTestAction } from "../../types/index.ts";
 
-/** An event attribute that calls the host's global `selfTest(element, action, event)`. */
-export function onAction(event: "click" | "input" | "keydown" | "pointerdown", action: SelfTestAction): string {
-	return `on${event}="selfTest(this, '${action}', event)"`;
+/** The events the generated controls listen to. `attachMarkdown` listens for each on the container. */
+export const ACTION_EVENTS = ["click", "input", "keydown", "pointerdown"] as const;
+
+export type ActionEvent = (typeof ACTION_EVENTS)[number];
+
+/** The attribute that names the action of an element for an event: `data-md-click="check"`. */
+export function actionAttribute(event: ActionEvent): string {
+	return `data-md-${event}`;
+}
+
+/** Marks an element to run `action` on `event`. There are no inline handlers: see `attachMarkdown`. */
+export function onAction(event: ActionEvent, action: SelfTestAction): string {
+	return `${actionAttribute(event)}="${action}"`;
 }
 
 /** A button that calls an action. `look` picks its style, `attributes` is added as is. */
