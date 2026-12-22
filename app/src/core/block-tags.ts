@@ -70,6 +70,8 @@ const RAW_TAGS = [...MATH_TAGS, ...DIAGRAM_TAGS] as const;
  * may start with a bracket. `#tabs` is not one of them: it holds `#codefs` blocks.
  */
 const CODE_TAGS = ["out", "trace"] as const;
+/** The blocks of elements/layout/. `#vs` is a table, so its lines are not markdown. */
+const LAYOUT_TAGS = ["cols", "vs", "quote"] as const;
 /** The tags that are always a single line, with everything in their brackets. */
 const MATH_LINE_TAGS = ["plot", "truth", "unit", "chem"] as const;
 const TITLED_TAGS: ReadonlySet<string> = new Set([
@@ -79,13 +81,14 @@ const TITLED_TAGS: ReadonlySet<string> = new Set([
 	"glossary",
 	"fig",
 	"trace",
+	"quote",
 	...BOX_TAGS,
 	...RAW_TAGS,
 	...MATH_LINE_TAGS,
 ]);
 
 /** The blocks that run up to an end tag. */
-export type BlockName = "q" | "cards" | "exam" | "fig" | "tabs" | (typeof BOX_TAGS)[number] | (typeof RAW_TAGS)[number] | (typeof CODE_TAGS)[number];
+export type BlockName = "q" | "cards" | "exam" | "fig" | "tabs" | (typeof BOX_TAGS)[number] | (typeof RAW_TAGS)[number] | (typeof CODE_TAGS)[number] | (typeof LAYOUT_TAGS)[number];
 export type MathLineName = (typeof MATH_LINE_TAGS)[number];
 
 interface BlockRule {
@@ -128,6 +131,12 @@ const BLOCKS: ReadonlyMap<string, BlockRule> = new Map<BlockName, BlockRule>([
 			isRaw: true,
 		},
 	]),
+	["cols", { sections: new Set(["col"]), endedBy: new Set(["cols", "q", "exam", "cards"]) }],
+	[
+		"vs",
+		{ sections: new Set(), endedBy: new Set(["q", "exam", "cards", "fig", "tabs", ...BOX_TAGS, ...RAW_TAGS, ...CODE_TAGS, ...LAYOUT_TAGS]), isRaw: true },
+	],
+	["quote", { sections: new Set(), endedBy: new Set(["quote", "q", "exam", "cards"]), canBeLine: true }],
 ]);
 
 const STRUCTURE_TAGS: ReadonlySet<string> = new Set(

@@ -1,4 +1,4 @@
-import { escapeHtml, unescapeHtml } from "../../core/escape.ts";
+import { escapeFully, escapeHtml, unescapeHtml } from "../../core/escape.ts";
 
 /** The formula as written, and what is wrong with it. */
 export function renderFormulaError(source: string, message: string, attributes = ""): string {
@@ -13,7 +13,12 @@ export function renderFormulaError(source: string, message: string, attributes =
  * The inline rules do not know their line. They mark a mistake with these attributes, and
  * reportInlineErrors finds it in the finished HTML.
  */
-const INLINE_ERROR_PATTERN = /<span class="markdown-math-error" data-source="([^"]*)" data-message="([^"]*)"/g;
+const INLINE_ERROR_PATTERN = / data-source="([^"]*)" data-message="([^"]*)"/g;
+
+/** For an element that is shown anyway, such as a tag with an unknown color. */
+export function inlineIssueAttributes(source: string, message: string): string {
+	return `data-source="${escapeFully(source)}" data-message="${escapeFully(message)}"`;
+}
 
 export function renderInlineError(source: string, message: string): string {
 	return renderFormulaError(source, message, `data-source="${escapeHtml(source)}" data-message="${escapeHtml(message)}"`);

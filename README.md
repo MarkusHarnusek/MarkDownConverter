@@ -17,6 +17,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 
 - **Enhanced Code Blocks**: Create visually appealing code blocks with line numbers, syntax highlighting, and a copy-to-clipboard button. Simply enclose your code with `#codefs(<programming-language>)` and `#codefe` tags. Highlighted lines, file names, notes on lines, program output, tabs, traces and complexity badges are described in [Code](#code).
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
+- **Tags and Layout**: Colored badges, highlights, key caps, footnotes, abbreviations, columns, comparisons, quotations and vocabulary tables. See [Tags and Layout](#tags-and-layout).
 - **Knowledge Structure**: Boxes for definitions, theorems, examples, summaries and more, a table of contents, a glossary, and links between notes. See [Knowledge Structure](#knowledge-structure).
 - **Math**: Formulas in LaTeX, derivations, matrices, function graphs, geometry, truth tables, unit conversions and chemical equations. See [Math](#math).
 - **Diagrams**: Flowcharts, state machines, data models, class and sequence diagrams, mind maps, charts and more, written as text. See [Diagrams](#diagrams).
@@ -128,6 +129,48 @@ And these stand on their own:
 - **`#tabs`**: the same code in several languages. Every `#codefs` block between `#tabs` and `#tabse` is a tab, named after its file or language, and what follows it, such as `#out`, is part of that tab. The tabs are radio buttons: they need no script.
 - **`#trace`**: the values of variables step by step, one step per line: `name = value`, separated by commas, optionally after the line of the code (`3:`). It becomes a table with a column per variable; a value a step sets is bold, one it keeps is gray. An optional `[title]` puts it in a box.
 - **`#bigo(…)`**: badges for complexity: the first is the time, the second the space, or each is named (`worst = O(n^2)`). They are formulas: `log`, `ln`, `lg` and `sqrt(…)` are recognized, and `$…$` works too. Text after the brackets follows the badges.
+
+## Tags and Layout
+
+These work anywhere in a line of text, also in headings and list items:
+
+| Syntax | Result |
+| --- | --- |
+| `#badge(exam-relevant)`, `#badge(exam-relevant, red)` | A colored tag. With more than one argument, the last is the color |
+| `==text==`, `==text=={green}` | Highlighted text |
+| `#kbd(Ctrl+Shift+P)` | Key caps, one per key. `#kbd(Ctrl++)` is Ctrl and the plus key |
+| `^[text]` | A footnote: its number shows the text when pointed at or focused, and links to the list of footnotes at the end of the page. The text may hold inline Markdown and links |
+| `#abbr(CPU, Central Processing Unit)` | An abbreviation with its meaning as a tooltip |
+
+- **Colors**: `gray`, `red`, `orange`, `yellow`, `green`, `blue`, `purple` and `pink`, the same for badges and highlights. Each is a pair of `--md-color-…` and `--md-mark-…` tokens for both themes, with at least 4.5:1 text contrast. A badge is gray and a highlight yellow when no color is given; an unknown name gets the same default and is reported. Custom colors such as `#ff0000` are not accepted, because their contrast cannot be guaranteed.
+- **Abbreviations**: a line of only `#abbr(…)` tags defines them and shows nothing. Every other occurrence of a defined term on the page, as a whole word, then gets its meaning too; code, links and formulas are left alone.
+- `==` needs text right after it and right before the closing `==`, so `a == b` stays text.
+
+And these are blocks:
+
+```text
+#cols(2:1)
+Left column, any Markdown.
+#col
+Right column.
+#colse
+
+#vs[Polling][Interrupts]
+Reaction :: When the loop comes around :: Right away
+CPU load :: High :: Low
+#vse
+
+#quote[Donald Knuth](The Art of Computer Programming) Premature optimization is the root of all evil.
+
+#vocab(German, English)
+#vocab Hund :: dog
+#vocab Katze :: cat :: Die Katze schläft.
+```
+
+- **`#cols`**: columns side by side. `#col` starts the next column; what comes before the first `#col` is a column too. `#cols(2:1)` sets their widths, otherwise they are equal. On narrow screens they stack.
+- **`#vs[A][B]`**: a comparison table, one row per line: `A's side :: B's side`, or `aspect :: A's side :: B's side`. The `::` needs a space on each side, so `std::vector` stays text. Without `#vse`, it ends at a blank line.
+- **`#quote[Author](Work)`**: a quotation. Author and work are optional. With text on its line it is that line; otherwise end it with `#quotee`.
+- **`#vocab word :: translation`**: consecutive lines form one table, and a third part adds an example column. `#vocab(German, English)` on the first line names the columns; otherwise they are Word, Translation and Example.
 
 ## Knowledge Structure
 

@@ -26,10 +26,16 @@ import { renderMindMap, renderTree } from "../elements/diagram/outline.ts";
 import { renderCycle, renderVenn } from "../elements/diagram/round.ts";
 import { renderSequence } from "../elements/diagram/sequence.ts";
 import { renderTimeline } from "../elements/diagram/timeline.ts";
+import { addAbbreviations, matchAbbreviationLine } from "../elements/inline/abbreviation.ts";
+import { numberFootnotes } from "../elements/inline/footnote.ts";
 import { linkHeadings } from "../elements/inline/note-link.ts";
 import { renderExample } from "../elements/knowledge/example.ts";
 import { renderGoals } from "../elements/knowledge/goals.ts";
 import { renderMistake } from "../elements/knowledge/mistake.ts";
+import { renderColumns } from "../elements/layout/columns.ts";
+import { renderComparison } from "../elements/layout/comparison.ts";
+import { renderQuote } from "../elements/layout/quote.ts";
+import { renderVocabularyRun } from "../elements/layout/vocabulary.ts";
 import { renderDefinition, renderFold, renderNote, renderProof, renderStatement } from "../elements/knowledge/notes.ts";
 import { renderGlossary, renderToc } from "../elements/knowledge/overview.ts";
 import {
@@ -106,6 +112,9 @@ const BLOCK_RENDERERS: Readonly<Record<BlockName, (block: Block, context: Conver
 	tabs: renderTabs,
 	out: renderOutput,
 	trace: renderTrace,
+	cols: renderColumns,
+	vs: renderComparison,
+	quote: renderQuote,
 };
 
 /** The math elements that are a single line, by tag. */
@@ -132,8 +141,9 @@ const LINE_RENDERERS: ReadonlyMap<string, (section: Section, context: Conversion
  * a list item, or goes to parseLine. A `#codefs` block is rendered once the `#note` lines right
  * below it are read. A last pass merges signature markers into blocks.
  *
- * What depends on the whole page is filled in at the very end: `#toc` and `#glossary`, then the
- * links to headings of the same page.
+ * What depends on the whole page is filled in at the very end: `#toc` and `#glossary`, the links
+ * to headings of the same page, the numbers of the footnotes and their list, and the meanings of
+ * abbreviations.
  * The result is wrapped in a `markdown-body` element.
  */
 export function convertMarkdown(md: string): ConversionResult {
@@ -144,11 +154,12 @@ export function convertMarkdown(md: string): ConversionResult {
 		context,
 	);
 	const headings = context.headings.map(({ level, markdown }, id) => ({ id, level, text: toPlainText(markdown) }));
-	const html = linkHeadings(context.insertDeferred(firstPass), (text) => {
+	const linked = linkHeadings(context.insertDeferred(firstPass), (text) => {
 		const heading = findHeading(headings, text);
 		if (!heading) context.report(findNoteLinkLine(md, text), `This page has no heading "${text}" to link to.`);
 		return heading?.id ?? null;
 	});
+	const html = addAbbreviations(numberFootnotes(linked), context.abbreviations);
 	reportInlineErrors(html, (source, message) => context.report(findLine(md, (line) => line.includes(source)), message));
 
 	return {
@@ -245,6 +256,22 @@ class BlockParser {
 			const { html, end } = renderCardRun(this.source, start, this.context);
 			this.html.push(html);
 			return end;
+		}
+
+		if (tag?.name === "vocab") {
+			this.closeContent();
+			const { html, end } = renderVocabularyRun(this.source, start, this.context);
+			this.html.push(html);
+			return end;
+		}
+
+		// A line of only definitions shows nothing, and does not end a list or a table.
+		const abbreviations = tag?.name === "abbr" ? matchAbbreviationLine(this.lines[start] ?? "", (message) => this.context.report(this.source.firstLine + start, message)) : null;
+		if (abbreviations) {
+			for (const { term, meaning } of abbreviations) {
+				if (!this.context.abbreviations.has(term)) this.context.abbreviations.set(term, meaning);
+			}
+			return start + 1;
 		}
 
 		if (tag?.name === "bigo") {

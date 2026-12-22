@@ -86,6 +86,7 @@ Images can be scaled with the custom `(<width>)` or `(<width>x<height>)` extensi
 | Math | `$x^2$`, `#plot`, `#geo`… | Yes |
 | Diagrams | `#flow`, `#chart`, `#tree`… | Yes |
 | Self-testing | `#q`, `#exam`, `#cards` | Yes |
+| Tags and layout | `#badge`, `==text==`, `#cols`… | Yes |
 | Bold | `**text**` | No |
 
 ## Message Blocks
@@ -284,8 +285,102 @@ Consecutive `#src[<description>](<link>)` lines are grouped into one collapsible
 #src[MDN Web Docs](https://developer.mozilla.org)
 #src[GitHub Flavored Markdown Spec](https://github.github.com/gfm/)
 
-## Knowledge Structure
+## Tags, Highlights and Layout
 
+### Tags and highlights
+
+Tags work anywhere in a line, also in headings and lists. The colors are gray, red, orange, yellow, green, blue, purple and pink; a badge is gray and a highlight yellow unless you name one.
+
+Interrupts #badge(exam-relevant, red) #badge(new, green) #badge(draft)
+
+Keep ==interrupt handlers short== and ==never block in them=={red}.
+
+- #badge(done, green) Configure the timer
+- #badge(todo, blue) Write the ==ISR=={blue}
+
+```
+Interrupts #badge(exam-relevant, red) #badge(new, green) #badge(draft)
+Keep ==interrupt handlers short== and ==never block in them=={red}.
+- #badge(todo, blue) Write the ==ISR=={blue}
+```
+
+### Keys, footnotes and abbreviations
+
+Press #kbd(Ctrl+Shift+P) to open the command palette, or #kbd(Ctrl++) to zoom in.
+
+A watchdog resets the MCU when the software hangs.^[It has to be fed regularly, or it **times out**.] Point at the number to read the footnote; all footnotes are listed at the end of the page.
+#abbr(MCU, Microcontroller Unit) #abbr(ISR, Interrupt Service Routine)
+
+A line of only `#abbr` tags defines them and shows nothing. Every MCU and ISR on the page then explains itself when you point at it. One in a sentence works too: an #abbr(RTOS, Real-Time Operating System) schedules tasks.
+
+```
+Press #kbd(Ctrl+Shift+P), or #kbd(Ctrl++) to zoom in.
+A watchdog resets the MCU when the software hangs.^[It has to be fed regularly.]
+#abbr(MCU, Microcontroller Unit) #abbr(ISR, Interrupt Service Routine)
+An #abbr(RTOS, Real-Time Operating System) schedules tasks.
+```
+
+### Columns
+
+#cols(2:1)
+**Polling** asks the device again and again whether it has data. It is simple, but it keeps the CPU busy.
+#col
+#key Prefer interrupts for rare events.
+#colse
+
+```
+#cols(2:1)
+**Polling** asks the device again and again whether it has data.
+#col
+#key Prefer interrupts for rare events.
+#colse
+```
+
+Without widths, the columns are equal. On a narrow screen, they stack.
+
+### Comparison
+
+#vs[Polling][Interrupts]
+Reaction :: When the loop comes around :: Right away
+CPU load :: High :: Low
+Code :: Simple :: Needs an ISR
+#vse
+
+```
+#vs[Polling][Interrupts]
+Reaction :: When the loop comes around :: Right away
+CPU load :: High :: Low
+#vse
+```
+
+Without the first part, a row is only `left :: right`.
+
+### Quotation
+
+#quote[Donald Knuth](The Art of Computer Programming) Premature optimization is the root of all evil.
+
+```
+#quote[Donald Knuth](The Art of Computer Programming) Premature optimization is the root of all evil.
+```
+
+The author and the work are optional. For more lines, end it with `#quotee`.
+
+### Vocabulary
+
+#vocab(German, English, Example)
+#vocab Unterbrechung :: interrupt :: Die Unterbrechung wird ausgelöst.
+#vocab Zeitgeber :: timer
+#vocab Speicher :: memory
+
+```
+#vocab(German, English, Example)
+#vocab Unterbrechung :: interrupt :: Die Unterbrechung wird ausgelöst.
+#vocab Zeitgeber :: timer
+```
+
+Consecutive `#vocab` lines form one table. Without names, the columns are Word, Translation and Example.
+
+## Knowledge Structure
 These elements give notes a clear structure. They all share one box: an icon, what it is, and an optional title in brackets. Under each example is the text that makes it.
 
 With text on its line, a box is that one line. For more lines, or any other markdown, end it with its name plus `e`: `#key` … `#keye`.

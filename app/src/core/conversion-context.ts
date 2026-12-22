@@ -28,6 +28,8 @@ export class ConversionContext {
 	svgCount = 0;
 	/** How many `#tabs` there are so far: each needs a name for its radio buttons. */
 	tabGroupCount = 0;
+	/** The meanings of the lines of `#abbr` tags, by term. */
+	readonly abbreviations = new Map<string, string>();
 	/** The theorem or lemma that the next `#proof` belongs to. */
 	unprovenStatement: string | null = null;
 

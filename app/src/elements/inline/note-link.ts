@@ -1,4 +1,4 @@
-import { escapeHtml, unescapeHtml } from "../../core/escape.ts";
+import { escapeFully, unescapeHtml } from "../../core/escape.ts";
 import { ICONS } from "../../core/icons.ts";
 import { mathToText, protectMath } from "./math.ts";
 
@@ -68,9 +68,4 @@ function replaceNoteLinks(text: string, replace: (link: NoteLink) => string): st
 function getDefaultLabel(page: string, heading: string): string {
 	const { text, restore } = protectMath(page && heading ? `${page} › ${heading}` : page || heading, mathToText);
 	return restore(text);
-}
-
-/** Also escapes what the inline rules that run later, and the markers of message blocks, would change. */
-function escapeFully(text: string): string {
-	return escapeHtml(text).replace(/[*~`:]/g, (character) => `&#${character.charCodeAt(0)};`);
 }
