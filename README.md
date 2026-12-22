@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://markusharnusek.github.io/MarkDownConverter/"><b>Live showcase</b></a>
+  <a target="_blank" href="https://markusharnusek.github.io/MarkDownConverter/"><b>Showcase</b></a>
   ·
   <a href="docs/syntax.md">Syntax</a>
   ·
