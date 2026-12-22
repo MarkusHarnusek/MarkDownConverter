@@ -4,32 +4,44 @@ import { parseEscapedInline } from "../../core/inline-parser.ts";
 import { chemistryToLatex } from "../../core/math/chemistry.ts";
 import { splitArguments } from "../../core/math/expression.ts";
 import { latexToMathml } from "../../core/math/latex.ts";
-import { MathError } from "../../core/math/math-error.ts";
+import { SourceError } from "../../core/source-error.ts";
 import { convertUnits } from "../../core/math/units.ts";
 import { stripDollars } from "../inline/math.ts";
 import { renderBox } from "../knowledge/box.ts";
 import { contentLines, splitPair } from "../self-test/answers.ts";
-import { readLines, renderMath, renderPart } from "./frame.ts";
+import { readLines, renderFramed } from "../frame.ts";
+import { renderFormulaError } from "./error.ts";
 
 /* The elements that are formulas. Each turns what the author wrote into LaTeX. */
 
 /** `$$ … $$`, on one line or several. */
 export function renderFormulaBlock(source: string, line: number, isClosed: boolean, context: ConversionContext): string {
 	const section: Section = { tag: { name: "", title: null, options: null, content: "" }, line, lines: [], firstLine: line };
-	return renderMath("formula", section, context, () => {
-		if (!isClosed) throw new MathError("This formula has no closing $$. It must come before the next blank line.");
+	return renderFramed("formula", section, context, () => {
+		if (!isClosed) throw new SourceError("This formula has no closing $$. It must come before the next blank line.");
 		return latexToMathml(stripDollars(source), "block");
 	});
 }
 
 /** `#unit[title](5 km/h -> m/s)` */
 export function renderUnit(section: Section, context: ConversionContext): string {
-	return renderMath("unit", section, context, () => latexToMathml(convertUnits(section.tag.options ?? ""), "block"));
+	return renderFramed("unit", section, context, () => latexToMathml(convertUnits(section.tag.options ?? ""), "block"));
 }
 
 /** `#chem[title](2H2 + O2 -> 2H2O)` */
 export function renderChemistry(section: Section, context: ConversionContext): string {
-	return renderMath("chem", section, context, () => latexToMathml(chemistryToLatex(section.tag.options ?? ""), "block"));
+	return renderFramed("chem", section, context, () => latexToMathml(chemistryToLatex(section.tag.options ?? ""), "block"));
+}
+
+/** One formula of an element that has several, so that a mistake in it leaves the others alone. */
+export function renderPart(latex: string, line: number, context: ConversionContext): string {
+	try {
+		return latexToMathml(latex, "display");
+	} catch (error) {
+		if (!(error instanceof SourceError)) throw error;
+		context.report(line, error.message);
+		return renderFormulaError(latex, error.message);
+	}
 }
 
 /* === #formula === */
@@ -59,7 +71,7 @@ export function renderNamedFormula(block: Block, context: ConversionContext): st
 
 	// The title is on the box around both parts, so the formula itself has none.
 	const untitled = { ...block, tag: { ...block.tag, title: null } };
-	const content = renderMath("formula", untitled, context, () => latexToMathml(stripDollars(formula.join("\n")), "block"));
+	const content = renderFramed("formula", untitled, context, () => latexToMathml(stripDollars(formula.join("\n")), "block"));
 	const list = legend.length > 0 ? `<dl class="markdown-legend">${legend.join("")}</dl>` : "";
 	return renderBox("formula", content + list, { title });
 }
@@ -73,12 +85,12 @@ function splitUnit(text: string): [meaning: string, unit: string] {
 
 /** `#steps[title]` … `#stepse`: a line per step, `formula :: reason`, aligned at the relation. */
 export function renderSteps(block: Block, context: ConversionContext): string {
-	return renderMath("steps", block, context, () => {
+	return renderFramed("steps", block, context, () => {
 		const steps = readLines(block).map(({ text, line }) => {
 			const pair = splitPair(text);
 			return { latex: stripDollars(pair?.left ?? text), reason: pair?.right ?? "", line };
 		});
-		if (steps.length === 0) throw new MathError("This #steps has no lines. Write each as formula :: reason.");
+		if (steps.length === 0) throw new SourceError("This #steps has no lines. Write each as formula :: reason.");
 
 		const hasReasons = steps.some(({ reason }) => reason !== "");
 		const rows = steps.map(({ latex, reason, line }) => {
@@ -134,19 +146,19 @@ const MATRIX_KINDS: ReadonlyMap<string, readonly [open: string, close: string]> 
  * the line of its tag, with `;` between the rows: `#matrix A = 1 2; 3 4`.
  */
 export function renderMatrix(block: Block, context: ConversionContext): string {
-	return renderMath("matrix", block, context, () => {
+	return renderFramed("matrix", block, context, () => {
 		const kind = (block.tag.options ?? "round").toLowerCase();
 		const brackets = MATRIX_KINDS.get(kind);
-		if (!brackets) throw new MathError(`"${kind}" is not a kind of matrix. Use round, square, det or plain.`);
+		if (!brackets) throw new SourceError(`"${kind}" is not a kind of matrix. Use round, square, det or plain.`);
 
 		const [, prefix = "", firstRows = ""] = /^(.*=)?([^=]*)$/.exec(stripDollars(block.tag.content)) ?? [];
 		const lines = [...firstRows.split(";"), ...contentLines(block).flatMap(({ text }) => text.split(";"))];
 		const rows = lines.filter((row) => row.trim() !== "").map(splitCells);
-		if (rows.length === 0) throw new MathError("This #matrix has no rows. Write one per line, such as 1 2 3.");
+		if (rows.length === 0) throw new SourceError("This #matrix has no rows. Write one per line, such as 1 2 3.");
 
 		const width = rows[0]?.filter((cell) => cell !== "|").length ?? 0;
 		const uneven = rows.findIndex((row) => row.filter((cell) => cell !== "|").length !== width);
-		if (uneven !== -1) throw new MathError(`Row ${uneven + 1} of the matrix does not have ${width} cells like the first.`);
+		if (uneven !== -1) throw new SourceError(`Row ${uneven + 1} of the matrix does not have ${width} cells like the first.`);
 
 		const columns = (rows[0] ?? []).map((cell) => (cell === "|" ? "|" : "c")).join("");
 		const body = rows.map((row) => row.filter((cell) => cell !== "|").join(" & ")).join(" \\\\ ");

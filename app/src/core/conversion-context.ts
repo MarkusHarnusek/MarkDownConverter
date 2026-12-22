@@ -23,6 +23,9 @@ export class ConversionContext {
 
 	/** How many `#thm` and `#lemma` there are so far. */
 	readonly statementCounts = { thm: 0, lemma: 0 };
+	/** How many `#fig` and `#svg` there are so far. */
+	figureCount = 0;
+	svgCount = 0;
 	/** The theorem or lemma that the next `#proof` belongs to. */
 	unprovenStatement: string | null = null;
 

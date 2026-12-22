@@ -885,7 +885,7 @@ h6.markdown-heading {
 }
 
 /*
- * === Math ===
+ * === Math and diagrams ===
  * Formulas are MathML, which the browser draws. Every element is centered, and scrolls when it is
  * wider than the page. With a title, an element is in a structure box.
  */
@@ -894,18 +894,18 @@ h6.markdown-heading {
 	font-size: 1.05em;
 }
 
-.markdown-math-block {
+.markdown-centered {
 	overflow-x: auto;
 	overflow-y: hidden; /* Tall formulas reach a little beyond their box, which is not worth a scrollbar */
 	padding: var(--md-space-1) 0;
 }
 
-.markdown-math-block > * {
+.markdown-centered > * {
 	margin-right: auto;
 	margin-left: auto;
 }
 
-.markdown-math-block > .markdown-math {
+.markdown-centered > .markdown-math {
 	width: fit-content;
 	font-size: 1.15em;
 }
@@ -1052,7 +1052,7 @@ h6.markdown-heading {
 }
 
 /*
- * --- Figures: #plot, #geo and #numline ---
+ * --- Figures: #plot, #geo, #numline and the diagrams ---
  * They shrink with the page. Shapes have the text color; what a figure is about has a plot color.
  */
 .markdown-plot-1 {
@@ -1166,6 +1166,382 @@ h6.markdown-heading {
 
 .markdown-figure-end-open {
 	fill: var(--md-bg);
+}
+
+/* Text that wraps at the size the converter measured for it: core/diagram/text-size.ts. */
+.markdown-figure foreignObject {
+	overflow: visible;
+}
+
+.markdown-figure-box {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	font-size: 15px;
+	line-height: 1.25;
+	text-align: center;
+	overflow-wrap: normal;
+}
+
+.markdown-figure-box-start {
+	justify-content: flex-start;
+	text-align: left;
+}
+
+.markdown-figure-box-end {
+	justify-content: flex-end;
+	text-align: right;
+}
+
+/* A capital looks centered a little below the middle of the font's box. */
+.markdown-figure-box > div {
+	padding-top: 0.1em;
+}
+
+.markdown-figure-node {
+	fill: var(--md-bg);
+	stroke: var(--md-text-muted);
+	stroke-width: 1.5;
+}
+
+.markdown-figure-edge {
+	fill: none;
+	stroke: var(--md-text-muted);
+	stroke-width: 1.5;
+}
+
+.markdown-figure-dashed {
+	stroke-dasharray: 5 5;
+}
+
+.markdown-figure-edge-tip {
+	fill: var(--md-text-muted);
+}
+
+.markdown-figure-mark {
+	fill: var(--md-bg);
+	stroke: var(--md-text-muted);
+	stroke-width: 1.5;
+}
+
+.markdown-figure-mark-filled {
+	fill: var(--md-text-muted);
+}
+
+.markdown-figure-edge-label,
+.markdown-figure-end-text,
+.markdown-figure-small {
+	font-size: 14px;
+}
+
+.markdown-figure-edge-label,
+.markdown-figure-end-text {
+	color: var(--md-text-muted);
+}
+
+/* The page behind the text interrupts the line. */
+.markdown-figure-edge-label > div,
+.markdown-figure-over-line > div {
+	padding-right: 4px;
+	padding-left: 4px;
+	background-color: var(--md-bg);
+}
+
+/* --- #mindmap --- */
+.markdown-mindmap-root {
+	color: var(--md-bg);
+	font-weight: 600;
+}
+
+/* --- #er and #class --- */
+.markdown-entity {
+	display: block;
+	text-align: left;
+}
+
+.markdown-entity > div {
+	padding-top: 0;
+}
+
+.markdown-entity-heading {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding-top: 0.1em;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.markdown-entity-kind {
+	color: var(--md-text-muted);
+	font-size: 13px;
+	font-weight: 400;
+}
+
+.markdown-entity-rows {
+	padding: 4px 0;
+	border-top: 1.5px solid var(--md-text-muted);
+}
+
+.markdown-entity-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	height: 24px;
+	padding: 0.1em 12px 0;
+	white-space: nowrap;
+}
+
+.markdown-entity-key {
+	font-weight: 600;
+}
+
+.markdown-entity-note {
+	color: var(--md-text-muted);
+	font-size: 13px;
+	font-weight: 400;
+}
+
+.markdown-entity-divided {
+	box-shadow: 0 -1px var(--md-text-muted);
+}
+
+/* --- #seq --- */
+.markdown-figure-lifeline {
+	stroke: var(--md-text-muted);
+	stroke-dasharray: 2 5;
+}
+
+.markdown-figure-note {
+	fill: var(--md-surface);
+	stroke: var(--md-border);
+}
+
+/* --- #chart --- */
+.markdown-chart-fill {
+	fill: var(--md-series);
+	transition: opacity var(--md-duration) var(--md-ease);
+}
+
+.markdown-chart-fill:hover {
+	opacity: 0.8;
+}
+
+.markdown-chart-value > .markdown-figure-text {
+	fill: var(--md-text);
+}
+
+.markdown-chart-label {
+	color: var(--md-text-muted);
+	font-size: 13px;
+}
+
+.markdown-chart-dot {
+	fill: var(--md-series);
+	stroke: var(--md-bg);
+	stroke-width: 2;
+}
+
+/* Larger than the dot, so that it is easy to point at. */
+.markdown-chart-target {
+	fill: transparent;
+}
+
+.markdown-chart-slice {
+	fill: color-mix(in srgb, var(--md-plot-1) var(--md-shade), var(--md-bg));
+	stroke: var(--md-bg);
+	stroke-width: 2;
+}
+
+.markdown-figure-leader {
+	fill: none;
+	stroke: var(--md-border);
+}
+
+.markdown-pie-label {
+	font-size: 14px;
+}
+
+/* The percentage stays in one piece. */
+.markdown-chart-share {
+	white-space: nowrap;
+	color: var(--md-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+/* --- #venn --- */
+.markdown-venn-set {
+	fill: color-mix(in srgb, var(--md-series) 12%, transparent);
+	stroke: var(--md-series);
+	stroke-width: 1.5;
+}
+
+.markdown-venn-text {
+	font-size: 13px;
+}
+
+.markdown-venn-name {
+	font-weight: 600;
+}
+
+/* --- #tree: lines from each item to what it belongs to --- */
+.markdown-tree {
+	width: fit-content;
+}
+
+.markdown-tree-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.markdown-tree-list .markdown-tree-list {
+	padding-left: var(--md-space-2);
+}
+
+.markdown-tree-list .markdown-tree-list > li {
+	position: relative;
+	padding-left: var(--md-space-6);
+}
+
+.markdown-tree-list .markdown-tree-list > li::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--md-space-4);
+	height: calc(var(--md-line-height) * 0.5em);
+	border-bottom: var(--md-border-width) solid var(--md-text-muted);
+	border-left: var(--md-border-width) solid var(--md-text-muted);
+}
+
+.markdown-tree-list .markdown-tree-list > li:not(:last-child)::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	border-left: var(--md-border-width) solid var(--md-text-muted);
+}
+
+.markdown-tree-item {
+	display: flex;
+	align-items: baseline;
+	gap: var(--md-space-2);
+}
+
+.markdown-tree-item > .markdown-icon {
+	align-self: center;
+	color: var(--md-text-muted);
+}
+
+.markdown-tree-comment {
+	padding-left: var(--md-space-3);
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+}
+
+/* --- #timeline: a dot per event on a line --- */
+.markdown-timeline {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	width: fit-content;
+	margin-top: 0;
+	margin-bottom: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.markdown-timeline-event {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+}
+
+.markdown-timeline p {
+	margin: 0;
+}
+
+.markdown-timeline-date {
+	padding-right: var(--md-space-4);
+	color: var(--md-text-muted);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.markdown-timeline-event > div {
+	position: relative;
+	padding: 0 0 var(--md-space-4) var(--md-space-6);
+	border-left: 2px solid var(--md-border);
+}
+
+.markdown-timeline-event > div::before {
+	content: "";
+	position: absolute;
+	top: calc((var(--md-line-height) * 1em - 11px) / 2);
+	left: -6.5px;
+	width: 11px;
+	height: 11px;
+	border: 2px solid var(--md-bg);
+	border-radius: 50%;
+	background-color: var(--md-text);
+}
+
+/* The line starts and ends at a dot. */
+.markdown-timeline-event:first-child > div {
+	border-image: linear-gradient(transparent calc(var(--md-line-height) * 0.5em), var(--md-border) 0) 1;
+}
+
+.markdown-timeline-event:last-child > div {
+	padding-bottom: 0;
+	border-image: linear-gradient(var(--md-border) calc(var(--md-line-height) * 0.5em), transparent 0) 1;
+}
+
+.markdown-timeline-event:only-child > div {
+	border-color: transparent;
+	border-image: none;
+}
+
+.markdown-timeline-title {
+	font-weight: 600;
+}
+
+/* --- #svg --- */
+.markdown-svg {
+	color: var(--md-text);
+	font-family: var(--md-font-sans);
+}
+
+/* --- #fig: any content, with a numbered caption --- */
+.markdown-numbered-figure {
+	margin: 0;
+	text-align: center;
+}
+
+.markdown-numbered-figure-content > :is(.markdown-table, .markdown-list, .markdown-ordered-list) {
+	width: fit-content;
+	margin-right: auto;
+	margin-left: auto;
+	text-align: left;
+}
+
+.markdown-numbered-figure-content > :is(.markdown-box, .markdown-code-block, .markdown-formatted-code, .markdown-calculation) {
+	text-align: left;
+}
+
+.markdown-caption {
+	margin-top: var(--md-space-2);
+	color: var(--md-text-muted);
+	font-size: var(--md-text-sm);
+}
+
+.markdown-caption-number {
+	margin-right: var(--md-space-1);
+	color: var(--md-text);
+	font-weight: 600;
 }
 
 .markdown-plot-legend {

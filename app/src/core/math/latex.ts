@@ -14,7 +14,7 @@ import {
 	SYMBOLS,
 	toAlphabet,
 } from "./latex-symbols.ts";
-import { MathError } from "./math-error.ts";
+import { SourceError } from "../source-error.ts";
 
 /*
  * LaTeX formulas to MathML, which browsers draw themselves: no fonts or scripts to load. It knows
@@ -32,7 +32,7 @@ const MODE_ATTRIBUTES: Readonly<Record<FormulaMode, string>> = {
 	block: ' display="block"',
 };
 
-/** Converts a formula. Throws a MathError that says what is wrong with it. */
+/** Converts a formula. Throws a SourceError that says what is wrong with it. */
 export function latexToMathml(latex: string, mode: FormulaMode = "inline"): string {
 	const content = new LatexParser(latex).parse();
 	// The markers of message blocks are split at colons.
@@ -85,7 +85,7 @@ class LatexParser {
 	parse(): string {
 		const rows = this.parseCells(true);
 		if (this.position < this.source.length) throw this.unexpected();
-		if (!rows.flat().some((cell) => cell !== "")) throw new MathError("The formula is empty.");
+		if (!rows.flat().some((cell) => cell !== "")) throw new SourceError("The formula is empty.");
 		return rows.flat().length === 1 ? `<mrow>${rows[0]?.[0]}</mrow>` : renderTable(rows, "aligned");
 	}
 
@@ -132,7 +132,7 @@ class LatexParser {
 
 	/** Runs `parse` one level deeper. Without a limit, thousands of braces would overflow the stack. */
 	private nest<T>(parse: () => T): T {
-		if (this.depth >= MAX_DEPTH) throw new MathError("The formula is nested too deeply.");
+		if (this.depth >= MAX_DEPTH) throw new SourceError("The formula is nested too deeply.");
 		this.depth++;
 		const result = parse();
 		this.depth--;
@@ -158,10 +158,10 @@ class LatexParser {
 				primes += "′";
 				this.position++;
 			} else if (next === "^") {
-				if (sup !== null) throw new MathError("Two exponents in a row. Use braces, such as {a^b}^c.");
+				if (sup !== null) throw new SourceError("Two exponents in a row. Use braces, such as {a^b}^c.");
 				sup = this.parseScript();
 			} else if (next === "_") {
-				if (sub !== null) throw new MathError("Two indices in a row. Use braces, such as {a_b}_c.");
+				if (sub !== null) throw new SourceError("Two indices in a row. Use braces, such as {a_b}_c.");
 				sub = this.parseScript();
 			} else if (this.takeCommand("limits")) {
 				limits = "always";
@@ -215,7 +215,7 @@ class LatexParser {
 	private parseGroup(): Atom {
 		const html = this.parseRow();
 		if (this.source[this.position] !== "}") {
-			throw this.position < this.source.length ? this.unexpected() : new MathError("A closing } is missing.");
+			throw this.position < this.source.length ? this.unexpected() : new SourceError("A closing } is missing.");
 		}
 		this.position++;
 		// A single operator in braces, such as `{,}`, has no space around it.
@@ -226,7 +226,7 @@ class LatexParser {
 	private parseArgument(): string {
 		this.skipSpace();
 		const next = this.source[this.position];
-		if (next === undefined || "}&^_".includes(next)) throw new MathError("Something is missing after a command, a ^ or a _.");
+		if (next === undefined || "}&^_".includes(next)) throw new SourceError("Something is missing after a command, a ^ or a _.");
 		if (/\d/.test(next)) {
 			this.position++;
 			return this.renderNumber(next).html;
@@ -244,7 +244,7 @@ class LatexParser {
 		if (this.source[this.position] !== "[") return null;
 		this.position++;
 		const html = this.parseRow("]");
-		if (this.source[this.position] !== "]") throw new MathError("A closing ] is missing.");
+		if (this.source[this.position] !== "]") throw new SourceError("A closing ] is missing.");
 		this.position++;
 		return `<mrow>${html}</mrow>`;
 	}
@@ -252,7 +252,7 @@ class LatexParser {
 	/** The text in braces, as written. */
 	private readText(): string {
 		this.skipSpace();
-		if (this.source[this.position] !== "{") throw new MathError("A { is missing.");
+		if (this.source[this.position] !== "{") throw new SourceError("A { is missing.");
 		const start = ++this.position;
 		for (let depth = 1; this.position < this.source.length; this.position++) {
 			const character = this.source[this.position];
@@ -260,7 +260,7 @@ class LatexParser {
 			else if (character === "{") depth++;
 			else if (character === "}" && --depth === 0) return this.source.slice(start, this.position++);
 		}
-		throw new MathError("A closing } is missing.");
+		throw new SourceError("A closing } is missing.");
 	}
 
 	/* === Commands === */
@@ -367,7 +367,7 @@ class LatexParser {
 			case "textstyle":
 				return ordinary(`<mstyle displaystyle="false">${this.parseRow()}</mstyle>`);
 			default:
-				throw new MathError(`Unknown command \\${name}.`);
+				throw new SourceError(`Unknown command \\${name}.`);
 		}
 	}
 
@@ -404,7 +404,7 @@ class LatexParser {
 		while (this.takeCommand("middle")) {
 			content += operator(this.readDelimiter(), 'stretchy="true" symmetric="true"') + this.parseRow();
 		}
-		if (!this.takeCommand("right")) throw new MathError("A \\left has no \\right.");
+		if (!this.takeCommand("right")) throw new SourceError("A \\left has no \\right.");
 		return renderFenced(open, content, this.readDelimiter());
 	}
 
@@ -412,7 +412,7 @@ class LatexParser {
 		this.skipSpace();
 		const text = this.source[this.position] === "\\" ? `\\${this.readCommand()}` : this.readCharacter();
 		const delimiter = DELIMITERS.get(text);
-		if (delimiter === undefined) throw new MathError(`"${text}" is not a bracket.`);
+		if (delimiter === undefined) throw new SourceError(`"${text}" is not a bracket.`);
 		return delimiter;
 	}
 
@@ -439,7 +439,7 @@ class LatexParser {
 			case "gathered":
 				return ordinary(renderTable(this.parseTable(name), "gathered"));
 			default:
-				throw new MathError(`Unknown environment "${name}".`);
+				throw new SourceError(`Unknown environment "${name}".`);
 		}
 	}
 
@@ -448,9 +448,9 @@ class LatexParser {
 		this.isTight = false;
 		const rows = this.nest(() => this.parseCells(isAligned));
 		this.isTight = wasTight;
-		if (!this.takeCommand("end")) throw new MathError(`\\begin{${name}} has no \\end{${name}}.`);
+		if (!this.takeCommand("end")) throw new SourceError(`\\begin{${name}} has no \\end{${name}}.`);
 		const end = this.readText();
-		if (end !== name) throw new MathError(`\\begin{${name}} ends with \\end{${end}}.`);
+		if (end !== name) throw new SourceError(`\\begin{${name}} ends with \\end{${end}}.`);
 		return rows;
 	}
 
@@ -496,7 +496,7 @@ class LatexParser {
 
 	private readCharacter(): string {
 		const code = this.source.codePointAt(this.position);
-		if (code === undefined) throw new MathError("The formula ends too early.");
+		if (code === undefined) throw new SourceError("The formula ends too early.");
 		const character = String.fromCodePoint(code);
 		this.position += character.length;
 		return character;
@@ -504,7 +504,7 @@ class LatexParser {
 
 	private readCommand(): string {
 		const command = this.read(COMMAND_PATTERN);
-		if (command === "") throw new MathError("The formula ends with a \\.");
+		if (command === "") throw new SourceError("The formula ends with a \\.");
 		return command.slice(1).replace(/^\s$/, " ");
 	}
 
@@ -521,11 +521,11 @@ class LatexParser {
 		while (/\s/.test(this.source[this.position] ?? "")) this.position++;
 	}
 
-	private unexpected(): MathError {
+	private unexpected(): SourceError {
 		const [text = ""] = /^(?:\\[a-zA-Z]+|\\?[^])/u.exec(this.source.slice(this.position)) ?? [];
-		if (text === "}") return new MathError("There is a } without a {.");
-		if (text === "\\right") return new MathError("A \\right has no \\left.");
-		return new MathError(`${text} is not possible here.`);
+		if (text === "}") return new SourceError("There is a } without a {.");
+		if (text === "\\right") return new SourceError("A \\right has no \\left.");
+		return new SourceError(`${text} is not possible here.`);
 	}
 }
 

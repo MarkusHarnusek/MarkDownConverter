@@ -1,12 +1,12 @@
 import type { Section } from "../../core/block-tags.ts";
 import type { ConversionContext } from "../../core/conversion-context.ts";
 import type { Expression } from "../../core/math/expression.ts";
-import type { Point, Range } from "./svg.ts";
+import type { Point, Range } from "../svg.ts";
 import { parseExpression, parseRange, splitArguments } from "../../core/math/expression.ts";
 import { latexToMathml } from "../../core/math/latex.ts";
-import { MathError } from "../../core/math/math-error.ts";
-import { renderMath } from "./frame.ts";
-import { FIGURE_WIDTH, formatNumber, getTickStep, getTicks, renderPath, renderSvg, renderSvgText } from "./svg.ts";
+import { SourceError } from "../../core/source-error.ts";
+import { renderFramed } from "../frame.ts";
+import { FIGURE_WIDTH, formatNumber, getTickStep, getTicks, renderPath, renderSvg, renderSvgText } from "../svg.ts";
 
 interface PlotFunction extends Expression {
 	/** What is left of the `=`: `y`, or a name such as `f(x)`. */
@@ -32,9 +32,9 @@ const DEFINITION_PATTERN = /^(y|\p{L}\(\s*([a-z])\s*\))\s*=(.*)$/iu;
  * and optionally that of y.
  */
 export function renderPlot(section: Section, context: ConversionContext): string {
-	return renderMath("plot", section, context, () => {
+	return renderFramed("plot", section, context, () => {
 		const { options, content } = section.tag;
-		if (content) throw new MathError(`"${content}" is not part of the graph. Write everything inside the brackets of #plot(…).`);
+		if (content) throw new SourceError(`"${content}" is not part of the graph. Write everything inside the brackets of #plot(…).`);
 
 		const functions: PlotFunction[] = [];
 		const ranges: Range[] = [];
@@ -48,9 +48,9 @@ export function renderPlot(section: Section, context: ConversionContext): string
 				functions.push(readFunction(argument));
 			}
 		}
-		if (functions.length === 0) throw new MathError("This #plot has no function, such as #plot(x^2, -3..3).");
-		if (functions.length > MAX_FUNCTIONS) throw new MathError(`A #plot shows up to ${MAX_FUNCTIONS} functions.`);
-		if (ranges.length > 2) throw new MathError("A #plot has one range for x, and one for y.");
+		if (functions.length === 0) throw new SourceError("This #plot has no function, such as #plot(x^2, -3..3).");
+		if (functions.length > MAX_FUNCTIONS) throw new SourceError(`A #plot shows up to ${MAX_FUNCTIONS} functions.`);
+		if (ranges.length > 2) throw new SourceError("A #plot has one range for x, and one for y.");
 
 		const xRange = ranges[0] ?? DEFAULT_RANGE;
 		const samples = functions.map(({ evaluate }) => sample(evaluate, xRange));
@@ -89,7 +89,7 @@ function findYRange(points: readonly Point[]): Range {
 		.filter(Number.isFinite)
 		.sort((a, b) => a - b);
 	const at = (position: number) => values[Math.round(position * (values.length - 1))] ?? 0;
-	if (values.length === 0) throw new MathError("The function has no values in this range.");
+	if (values.length === 0) throw new SourceError("The function has no values in this range.");
 
 	let [from, to] = [at(0), at(1)];
 	const [low, high] = [at(0.04), at(0.96)];

@@ -1,7 +1,7 @@
 import type { BoxName } from "../elements/knowledge/box.ts";
 import type { MessageType } from "../types/index.ts";
 
-type IconName = MessageType | BoxName | "note" | "copy" | "previous" | "next" | "up" | "down" | "shuffle" | "swap" | "grip";
+type IconName = MessageType | BoxName | "note" | "folder" | "copy" | "previous" | "next" | "up" | "down" | "shuffle" | "swap" | "grip";
 
 /** Wraps the inner markup of a 24×24 stroke icon. It takes the text color, and is hidden from assistive technology. */
 function icon(paths: string): string {
@@ -63,4 +63,27 @@ export const ICONS: Readonly<Record<IconName, string>> = {
 	truth: icon('<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M14 3v18"/>'),
 	unit: icon('<rect x="2.5" y="7" width="19" height="10" rx="2"/><path d="M7.25 7v4M12 7v5M16.75 7v4"/>'),
 	chem: icon('<path d="M8 3h8M9.5 3v6.5l-5.1 8.6A2 2 0 0 0 6.1 21h11.8a2 2 0 0 0 1.7-2.9l-5.1-8.6V3M7.25 14.5h9.5"/>'),
+	folder: icon('<path d="M3 7a2 2 0 0 1 2-2h4l2.5 3H19a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+	flow: icon(
+		'<rect x="8" y="2.5" width="8" height="5.5" rx="1.5"/><rect x="2.5" y="16" width="8" height="5.5" rx="1.5"/><rect x="13.5" y="16" width="8" height="5.5" rx="1.5"/><path d="M12 8v4M6.5 16v-2a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v2"/>',
+	),
+	chart: icon('<path d="M3 20.5h18M6.5 16.5v-5M12 16.5v-12M17.5 16.5v-8"/>'),
+	tree: icon('<path d="M5 3v13.5a2 2 0 0 0 2 2h3M5 9.5h5M14 9.5h6M14 18.5h6"/>'),
+	mindmap: icon(
+		'<circle cx="12" cy="12" r="3.5"/><path d="M9 10L5.5 7M15 10l3.5-3M9 14l-3.5 3M15 14l3.5 3"/><circle cx="4.25" cy="6" r="1.75"/><circle cx="19.75" cy="6" r="1.75"/><circle cx="4.25" cy="18" r="1.75"/><circle cx="19.75" cy="18" r="1.75"/>',
+	),
+	timeline: icon('<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.5"/>'),
+	seq: icon('<path d="M5 3v18M19 3v18M5 8.5h10M12.5 5.5l3 3-3 3M19 16H9M11.5 13l-3 3 3 3"/>'),
+	state: icon(
+		'<circle cx="5.25" cy="12" r="3.25"/><circle cx="18.75" cy="12" r="3.25"/><path d="M8.5 12h6M12.25 9.25L15 12l-2.75 2.75"/>',
+	),
+	er: icon(
+		'<ellipse cx="12" cy="5.5" rx="8.5" ry="3"/><path d="M3.5 5.5v13c0 1.65 3.8 3 8.5 3s8.5-1.35 8.5-3v-13M3.5 12c0 1.65 3.8 3 8.5 3s8.5-1.35 8.5-3"/>',
+	),
+	class: icon('<rect x="3.5" y="3" width="17" height="18" rx="2.5"/><path d="M3.5 8.5h17M7.5 12.5h6M7.5 16.5h8"/>'),
+	cycle: icon('<path d="M20.5 12a8.5 8.5 0 0 1-15 5.5M3.5 12a8.5 8.5 0 0 1 15-5.5M19 2.5v4.25h-4.25M5 21.5v-4.25h4.25"/>'),
+	venn: icon('<circle cx="8.75" cy="12" r="6.25"/><circle cx="15.25" cy="12" r="6.25"/>'),
+	svg: icon(
+		'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3.5 17.5l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="8.75" r="1.25" fill="currentColor" stroke="none"/>',
+	),
 };

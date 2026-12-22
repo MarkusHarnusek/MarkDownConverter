@@ -83,6 +83,7 @@ Images can be scaled with the custom `(<width>)` or `(<width>x<height>)` extensi
 | Calculations | `#cal` | Yes |
 | Knowledge structure | `#def`, `#thm`, `#toc`… | Yes |
 | Math | `$x^2$`, `#plot`, `#geo`… | Yes |
+| Diagrams | `#flow`, `#chart`, `#tree`… | Yes |
 | Self-testing | `#q`, `#exam`, `#cards` | Yes |
 | Bold | `**text**` | No |
 
@@ -666,6 +667,474 @@ In a sentence, #chem(SO4^2-) is the sulfate ion.
 
 ```
 In a sentence, #chem(SO4^2-) is the sulfate ion.
+```
+
+## Diagrams
+
+Diagrams and charts are written as text, and place their parts themselves. With a `[title]`, each is in a box. Each ends with its name plus `e`, such as `#flow` … `#flowe`, and has a description for screen readers.
+
+## Connections
+
+### Flowchart
+
+Write `A -> B : label`. The same text is always the same box. A question is a decision, and round brackets mark a start or an end. `<->` points both ways, and `--` has no arrow.
+
+#flow[Reading a button]
+(Start) -> Read the pin -> Pressed?
+Pressed? -> Wait 20 ms : yes
+Pressed? -> Read the pin : no
+Wait 20 ms -> Still pressed?
+Still pressed? -> Count the press : yes
+Still pressed? -> Read the pin : no
+Count the press -> (End)
+#flowe
+
+```
+#flow[Reading a button]
+(Start) -> Read the pin -> Pressed?
+Pressed? -> Wait 20 ms : yes
+Pressed? -> Read the pin : no
+Wait 20 ms -> Still pressed?
+Still pressed? -> Count the press : yes
+Still pressed? -> Read the pin : no
+Count the press -> (End)
+#flowe
+```
+
+With `(right)`, a diagram goes from left to right.
+
+#flow(right)
+Source code -> Compiler -> Object file -> Linker -> Program
+Library -> Linker
+#flowe
+
+```
+#flow(right)
+Source code -> Compiler -> Object file -> Linker -> Program
+Library -> Linker
+#flowe
+```
+
+### State machine
+
+Written like a flowchart. A `*` is the start on the left of an arrow, and the end on its right. A state can also lead to itself.
+
+#state[Traffic light]
+* -> Red
+Red -> Green : timer
+Green -> Yellow : timer
+Yellow -> Red : timer
+Green -> Green : car waiting
+Yellow -> Off : fault
+Off -> *
+#statee
+
+```
+#state[Traffic light]
+* -> Red
+Red -> Green : timer
+Green -> Yellow : timer
+Yellow -> Red : timer
+Green -> Green : car waiting
+Yellow -> Off : fault
+Off -> *
+#statee
+```
+
+### Data model
+
+A name, and its columns indented below it. The connections have a number on each side: `1`, `n`, `0..1`…
+
+#er[Web shop]
+Customer
+  id : int PK
+  name : text
+  email : text UK
+Order
+  id : int PK
+  customer_id : int FK
+  date : date
+Product
+  id : int PK
+  price : decimal
+Customer 1--n Order : places
+Order n--m Product : contains
+#ere
+
+```
+#er[Web shop]
+Customer
+  id : int PK
+  name : text
+  email : text UK
+Order
+  id : int PK
+  customer_id : int FK
+  date : date
+Product
+  id : int PK
+  price : decimal
+Customer 1--n Order : places
+Order n--m Product : contains
+#ere
+```
+
+### Class diagram
+
+Members are indented too, and those with brackets are methods. The connections are those of UML. Each also works the other way round, and can have a number in quotes at its ends.
+
+```
+Dog --|> Animal      is a
+Dog ..|> Runner      implements
+Car *-- Engine       is made of
+Team o-- Player      has
+App --> Logger       uses
+App ..> Clock        depends on
+House -- Street      is connected to
+```
+
+#class
+Sensor <<interface>>
+  +read(): float
+TemperatureSensor
+  -pin: int
+  +read(): float
+  +calibrate()
+Station
+  -name: string
+  +report()
+TemperatureSensor ..|> Sensor
+Station "1" *-- "1..n" Sensor
+Station ..> Display : shows on
+#classe
+
+```
+#class
+Sensor <<interface>>
+  +read(): float
+TemperatureSensor
+  -pin: int
+  +read(): float
+  +calibrate()
+Station
+  -name: string
+  +report()
+TemperatureSensor ..|> Sensor
+Station "1" *-- "1..n" Sensor
+Station ..> Display : shows on
+#classe
+```
+
+### Sequence
+
+From top to bottom. `->` is a message, `-->` an answer, and `note` a remark next to one or two participants.
+
+#seq[Reading a register over I2C]
+Controller -> Sensor : address + write
+Sensor --> Controller : ACK
+Controller -> Sensor : register number
+note Controller, Sensor : The bus stays busy
+Controller -> Sensor : address + read
+Sensor --> Controller : value
+Controller -> Controller : check the value
+#seqe
+
+```
+#seq[Reading a register over I2C]
+Controller -> Sensor : address + write
+Sensor --> Controller : ACK
+Controller -> Sensor : register number
+note Controller, Sensor : The bus stays busy
+Controller -> Sensor : address + read
+Sensor --> Controller : value
+Controller -> Controller : check the value
+#seqe
+```
+
+### Cycle
+
+One step per line, clockwise from the top.
+
+#cycle[Instruction cycle]
+Fetch
+Decode
+Execute
+Write back
+#cyclee
+
+```
+#cycle[Instruction cycle]
+Fetch
+Decode
+Execute
+Write back
+#cyclee
+```
+
+## Charts
+
+### Bars
+
+`label :: value` per line. The unit is optional.
+
+#chart[Memory of the controller](bar, KiB)
+Flash :: 512
+SRAM :: 96
+EEPROM :: 8
+CCM RAM :: 64
+#charte
+
+```
+#chart[Memory of the controller](bar, KiB)
+Flash :: 512
+SRAM :: 96
+EEPROM :: 8
+CCM RAM :: 64
+#charte
+```
+
+Several series have their names above the first row. Labels that do not fit below the bars turn the chart on its side.
+
+#chart(bar, mA)
+:: Running, Sleeping
+Microcontroller :: 24, 1.2
+Radio module, sending :: 85, 0.9
+Display with backlight :: 42, 0
+Motion sensor :: 6, 0.3
+Status LED :: 5, 0
+#charte
+
+```
+#chart(bar, mA)
+:: Running, Sleeping
+Microcontroller :: 24, 1.2
+Radio module, sending :: 85, 0.9
+Display with backlight :: 42, 0
+Motion sensor :: 6, 0.3
+Status LED :: 5, 0
+#charte
+```
+
+### Lines
+
+A `-` is a missing value, and interrupts the line.
+
+#chart[Room temperature](line, °C)
+:: Indoors, Outdoors
+06:00 :: 19.5, 4
+09:00 :: 20.5, 7.5
+12:00 :: 22, 13
+15:00 :: 22.5, 14.5
+18:00 :: 21.5, -
+21:00 :: 20.5, 8
+#charte
+
+```
+#chart[Room temperature](line, °C)
+:: Indoors, Outdoors
+06:00 :: 19.5, 4
+09:00 :: 20.5, 7.5
+12:00 :: 22, 13
+15:00 :: 22.5, 14.5
+18:00 :: 21.5, -
+21:00 :: 20.5, 8
+#charte
+```
+
+### Pie
+
+#chart(pie)
+Program :: 46
+Constants :: 21
+Bootloader :: 8
+Free :: 25
+#charte
+
+```
+#chart(pie)
+Program :: 46
+Constants :: 21
+Bootloader :: 8
+Free :: 25
+#charte
+```
+
+## Structure and Time
+
+### Tree
+
+Indent what belongs to the line above. A name that ends with `/` is a folder, and gives all lines an icon. A comment goes behind `::`.
+
+#tree
+firmware/
+  src/
+    main.c :: starts here
+    uart.c
+  include/
+    uart.h
+  Makefile
+#treee
+
+```
+#tree
+firmware/
+  src/
+    main.c :: starts here
+    uart.c
+  include/
+    uart.h
+  Makefile
+#treee
+```
+
+### Mind map
+
+The first line is in the middle, and its branches go to both sides.
+
+#mindmap
+Microcontroller
+  Memory
+    Flash
+    SRAM
+    EEPROM
+  Timers
+    PWM
+    Watchdog
+  Communication
+    UART
+    SPI
+    I2C
+  Analog
+    ADC
+    DAC
+#mindmape
+
+```
+#mindmap
+Microcontroller
+  Memory
+    Flash
+    SRAM
+    EEPROM
+  Timers
+    PWM
+    Watchdog
+  Communication
+    UART
+    SPI
+    I2C
+  Analog
+    ADC
+    DAC
+#mindmape
+```
+
+### Timeline
+
+`date :: event`, with details indented below.
+
+#timeline[Early processors]
+1971 :: Intel 4004
+  The first microprocessor you could buy: **4 bits**, 2300 transistors.
+1974 :: Intel 8080
+1978 :: Intel 8086
+  The start of the x86 family.
+1985 :: ARM1
+#timelinee
+
+```
+#timeline[Early processors]
+1971 :: Intel 4004
+  The first microprocessor you could buy: **4 bits**, 2300 transistors.
+1974 :: Intel 8080
+1978 :: Intel 8086
+  The start of the x86 family.
+1985 :: ARM1
+#timelinee
+```
+
+### Venn diagram
+
+Two or three sets, and what they share.
+
+#venn[C and C++]
+C :: Implicit cast from void*
+C++ :: Classes, templates
+C & C++ :: Pointers, structs
+#venne
+
+```
+#venn[C and C++]
+C :: Implicit cast from void*
+C++ :: Classes, templates
+C & C++ :: Pointers, structs
+#venne
+```
+
+#venn
+SPI :: Select line per device
+I2C :: Addresses
+UART :: No clock
+SPI & I2C :: Clock line
+SPI & UART :: Full duplex
+SPI & I2C & UART :: Serial
+#venne
+
+```
+#venn
+SPI :: Select line per device
+I2C :: Addresses
+UART :: No clock
+SPI & I2C :: Clock line
+SPI & UART :: Full duplex
+SPI & I2C & UART :: Serial
+#venne
+```
+
+## Figures and Drawings
+
+### Figure with a caption
+
+`#fig[Caption]` numbers any content: an image, a table, or a diagram.
+
+#fig[A circuit with a battery, a switch, a resistor and an LED] ![Circuit diagram](/showcase/circuit.svg)(320)
+
+```
+#fig[A circuit with a battery, a switch, a resistor and an LED] ![Circuit diagram](/showcase/circuit.svg)(320)
+```
+
+#fig[From source code to program]
+#flow(right)
+Source code -> Compiler -> Program
+#flowe
+#fige
+
+```
+#fig[From source code to program]
+#flow(right)
+Source code -> Compiler -> Program
+#flowe
+#fige
+```
+
+### Your own drawing
+
+`#svg(What it shows)` holds the source of an SVG image. The colors of the page work in it, such as `currentColor` and `var(--md-info)`. Only shapes, text and colors are kept: scripts, styles, links and images are left out.
+
+#svg(A square wave)
+<svg viewBox="0 0 240 70" width="240" height="70">
+  <path d="M5 60H35V15H75V60H115V15H155V60H195V15H235" fill="none" stroke="var(--md-info)" stroke-width="3"/>
+  <text x="55" y="9" font-size="11" text-anchor="middle" fill="currentColor">high</text>
+</svg>
+#svge
+
+```
+#svg(A square wave)
+<svg viewBox="0 0 240 70" width="240" height="70">
+  <path d="M5 60H35V15H75V60H115V15H155V60H195V15H235" fill="none" stroke="var(--md-info)" stroke-width="3"/>
+  <text x="55" y="9" font-size="11" text-anchor="middle" fill="currentColor">high</text>
+</svg>
+#svge
 ```
 
 ## Self-Testing

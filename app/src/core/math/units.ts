@@ -1,4 +1,4 @@
-import { MathError } from "./math-error.ts";
+import { SourceError } from "../source-error.ts";
 
 /*
  * Units, and conversion between them. Every unit is a factor times base units, whose exponents
@@ -131,15 +131,15 @@ const MAX_LENGTH = 200;
 
 /** Converts `5 km/h -> m/s`, and returns the equation as LaTeX. */
 export function convertUnits(text: string): string {
-	if (text.length > MAX_LENGTH) throw new MathError("The conversion is too long.");
+	if (text.length > MAX_LENGTH) throw new SourceError("The conversion is too long.");
 	const [, number, fromText, toText] = CONVERSION_PATTERN.exec(text) ?? [];
 	if (number === undefined || fromText === undefined || toText === undefined) {
-		throw new MathError("Write a conversion as a number and its unit, then the other unit, such as 5 km/h -> m/s.");
+		throw new SourceError("Write a conversion as a number and its unit, then the other unit, such as 5 km/h -> m/s.");
 	}
 	const from = parseUnit(fromText);
 	const to = parseUnit(toText);
 	if (from.dimension.some((exponent, i) => exponent !== to.dimension[i])) {
-		throw new MathError(`${fromText} cannot be converted to ${toText}: they do not measure the same.`);
+		throw new SourceError(`${fromText} cannot be converted to ${toText}: they do not measure the same.`);
 	}
 
 	const value = Number(number.replace(",", ".").replace("−", "-").replace(/\s/g, ""));
@@ -193,11 +193,11 @@ export function parseUnit(text: string): ParsedUnit {
 	};
 
 	const parseFactor = (depth: number): ParsedUnit => {
-		if (depth > 9) throw new MathError("The unit is nested too deeply.");
+		if (depth > 9) throw new SourceError("The unit is nested too deeply.");
 		if (peek() === "(") {
 			skip();
 			const inner = parseProduct(depth + 1);
-			if (peek() !== ")") throw new MathError(`A ) is missing in "${text}".`);
+			if (peek() !== ")") throw new SourceError(`A ) is missing in "${text}".`);
 			skip();
 			return { ...inner, latex: `(${inner.latex})` };
 		}
@@ -207,7 +207,7 @@ export function parseUnit(text: string): ParsedUnit {
 		}
 		UNIT_PATTERN.lastIndex = position;
 		const match = UNIT_PATTERN.exec(text);
-		if (!match) throw new MathError(position < text.length ? `"${text.slice(position).trim()}" is not a unit.` : "A unit is missing.");
+		if (!match) throw new SourceError(position < text.length ? `"${text.slice(position).trim()}" is not a unit.` : "A unit is missing.");
 		position = UNIT_PATTERN.lastIndex;
 		const [, written = "", plain, braced, superscript, digit] = match;
 		// Ω, µ and Å exist twice in Unicode: as letters, and as signs of their own.
@@ -224,7 +224,7 @@ export function parseUnit(text: string): ParsedUnit {
 	};
 
 	const unit = parseProduct(0);
-	if (peek() !== "") throw new MathError(`"${text.slice(position).trim()}" is not possible in a unit.`);
+	if (peek() !== "") throw new SourceError(`"${text.slice(position).trim()}" is not possible in a unit.`);
 	// Degrees stand directly behind the number.
 	const space = unit.latex === "°" || unit.latex === "deg" ? "" : "\\,";
 	return { ...unit, latex: `${space}\\mathrm{${unit.latex === "deg" ? "°" : unit.latex}}` };
@@ -240,5 +240,5 @@ function findUnit(name: string): Unit {
 		const factor = PREFIXES[prefix] ?? (prefixed?.dimension === DATA ? BINARY_PREFIXES[prefix] : undefined);
 		if (prefixed && factor !== undefined) return { factor: prefixed.factor * factor, dimension: prefixed.dimension };
 	}
-	throw new MathError(`Unknown unit "${name}".`);
+	throw new SourceError(`Unknown unit "${name}".`);
 }

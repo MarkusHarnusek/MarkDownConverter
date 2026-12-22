@@ -1,4 +1,4 @@
-import { MathError } from "./math-error.ts";
+import { SourceError } from "../source-error.ts";
 
 /* Logic expressions such as `A && !B`, for truth tables. */
 
@@ -37,8 +37,8 @@ const MAX_LENGTH = 1000;
 
 /** Reads an expression, and adds its variables to `names` in the order they appear. */
 export function parseLogic(text: string, names: Set<string>): LogicExpression {
-	if (text.trim() === "") throw new MathError("An expression is missing.");
-	if (text.length > MAX_LENGTH) throw new MathError("The expression is too long.");
+	if (text.trim() === "") throw new SourceError("An expression is missing.");
+	if (text.length > MAX_LENGTH) throw new SourceError("The expression is too long.");
 	let position = 0;
 	let depth = 0;
 
@@ -73,14 +73,14 @@ export function parseLogic(text: string, names: Set<string>): LogicExpression {
 		}
 		if (read(/\(/y)) {
 			const term = nest(() => parseLevel(0));
-			if (!read(/\)/y)) throw new MathError(`A ) is missing in "${text.trim()}".`);
+			if (!read(/\)/y)) throw new SourceError(`A ) is missing in "${text.trim()}".`);
 			// The brackets are kept as written, also where they are not needed: they help the reader.
 			return { ...term, latex: `(${term.latex})` };
 		}
 		const name = read(NAME_PATTERN);
 		if (name === "" || WORDS.has(name.toLowerCase())) {
 			const rest = text.slice(position - name.length).trim();
-			throw new MathError(rest ? `"${rest}" is not possible here, in "${text.trim()}".` : `"${text.trim()}" ends too early.`);
+			throw new SourceError(rest ? `"${rest}" is not possible here, in "${text.trim()}".` : `"${text.trim()}" ends too early.`);
 		}
 		const constant = /^(?:1|true)$/i.test(name) ? true : /^(?:0|false)$/i.test(name) ? false : null;
 		if (constant !== null) return { evaluate: () => constant, latex: constant ? "1" : "0" };
@@ -89,7 +89,7 @@ export function parseLogic(text: string, names: Set<string>): LogicExpression {
 	};
 
 	const nest = (parse: () => LogicExpression): LogicExpression => {
-		if (++depth > MAX_DEPTH) throw new MathError("The expression is nested too deeply.");
+		if (++depth > MAX_DEPTH) throw new SourceError("The expression is nested too deeply.");
 		const term = parse();
 		depth--;
 		return term;
@@ -97,7 +97,7 @@ export function parseLogic(text: string, names: Set<string>): LogicExpression {
 
 	const term = parseLevel(0);
 	const rest = text.slice(position).trim();
-	if (rest) throw new MathError(`"${rest}" is not possible here, in "${text.trim()}".`);
+	if (rest) throw new SourceError(`"${rest}" is not possible here, in "${text.trim()}".`);
 	return term;
 }
 

@@ -1,7 +1,7 @@
 import { unescapeHtml } from "../../core/escape.ts";
 import { chemistryToLatex } from "../../core/math/chemistry.ts";
 import { latexToMathml } from "../../core/math/latex.ts";
-import { MathError } from "../../core/math/math-error.ts";
+import { SourceError } from "../../core/source-error.ts";
 import { convertUnits } from "../../core/math/units.ts";
 import { renderInlineError } from "../math/error.ts";
 
@@ -61,7 +61,7 @@ export function renderInlineMath(match: string): string {
 		if (source.startsWith("#chem(")) return latexToMathml(chemistryToLatex(source.slice(6, -1)));
 		return latexToMathml(stripDollars(source), source.startsWith("$$") ? "display" : "inline");
 	} catch (error) {
-		if (!(error instanceof MathError)) throw error;
+		if (!(error instanceof SourceError)) throw error;
 		return renderInlineError(source, error.message);
 	}
 }

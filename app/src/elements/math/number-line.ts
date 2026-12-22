@@ -1,12 +1,12 @@
 import type { Block } from "../../core/block-tags.ts";
 import type { ConversionContext } from "../../core/conversion-context.ts";
-import type { Range } from "./svg.ts";
+import type { Range } from "../svg.ts";
 import { parseEscapedInline } from "../../core/inline-parser.ts";
 import { evaluateNumber, parseExpression, parseRange } from "../../core/math/expression.ts";
 import { latexToMathml } from "../../core/math/latex.ts";
-import { MathError, atLine } from "../../core/math/math-error.ts";
+import { SourceError, atLine } from "../../core/source-error.ts";
 import { splitPair } from "../self-test/answers.ts";
-import { readLines, renderMath } from "./frame.ts";
+import { readLines, renderFramed } from "../frame.ts";
 import {
 	FIGURE_WIDTH,
 	formatNumber,
@@ -18,7 +18,7 @@ import {
 	renderSvg,
 	renderSvgLabel,
 	renderSvgText,
-} from "./svg.ts";
+} from "../svg.ts";
 
 /** The numbers between two ends. An open end is not part of it, and neither is infinity. */
 interface Interval extends Range {
@@ -49,9 +49,9 @@ const COLOR_COUNT = 4;
  * is one per line up to `#numlinee`. Each can have a label: `x > 1 :: solution`.
  */
 export function renderNumberLine(block: Block, context: ConversionContext): string {
-	return renderMath("numline", block, context, () => {
+	return renderFramed("numline", block, context, () => {
 		const range = parseRange(block.tag.options ?? "");
-		if (!range) throw new MathError("This #numline needs its range, such as #numline(-3..3).");
+		if (!range) throw new SourceError("This #numline needs its range, such as #numline(-3..3).");
 
 		const sets = readLines(block).map(({ text, line }) =>
 			atLine(line, () => {
@@ -152,7 +152,7 @@ function readSet(text: string): NumberSet {
 
 /** `x > 1` or `-1 < x <= 2`. */
 function readComparison(source: string): NumberSet {
-	const invalid = new MathError(`"${source}" is not a set of numbers. Write [-1, 2), {1, 2}, x > 1 or -1 < x <= 2.`);
+	const invalid = new SourceError(`"${source}" is not a set of numbers. Write [-1, 2), {1, 2}, x > 1 or -1 < x <= 2.`);
 	const signs = source.match(COMPARISON_PATTERN) ?? [];
 	const parts = source.split(COMPARISON_PATTERN).map((part) => part.trim());
 	const position = parts.findIndex((part) => /^[a-df-z]$/i.test(part));
@@ -190,6 +190,6 @@ function toPoint(text: string): Interval {
 
 function toInterval(fromText: string, toText: string, isFromOpen: boolean, isToOpen: boolean): Interval {
 	const [from, to] = [evaluateNumber(fromText), evaluateNumber(toText)];
-	if (from >= to) throw new MathError(`An interval goes from the smaller to the larger number, not from ${fromText.trim()} to ${toText.trim()}.`);
+	if (from >= to) throw new SourceError(`An interval goes from the smaller to the larger number, not from ${fromText.trim()} to ${toText.trim()}.`);
 	return { from, to, isFromOpen, isToOpen };
 }

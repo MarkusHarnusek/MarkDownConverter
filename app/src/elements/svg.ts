@@ -1,4 +1,5 @@
-import { escapeHtml } from "../../core/escape.ts";
+import type { Size } from "../core/diagram/text-size.ts";
+import { escapeHtml } from "../core/escape.ts";
 
 /*
  * What the drawn elements share. Their SVG has no colors: the classes set them, so figures follow
@@ -18,11 +19,23 @@ export interface Range {
 /** The width of a figure where there is room for it, in pixels. On narrower screens it shrinks. */
 export const FIGURE_WIDTH = 480;
 
-export function renderSvg(width: number, height: number, label: string, content: string): string {
+export function renderSvg(width: number, height: number, label: string, content: string, attributes = ""): string {
 	return (
-		`<svg class="markdown-figure" viewBox="0 0 ${round(width)} ${round(height)}" width="${round(width)}" height="${round(height)}" ` +
+		`<svg class="markdown-figure"${attributes && ` ${attributes}`} viewBox="0 0 ${round(width)} ${round(height)}" width="${round(width)}" height="${round(height)}" ` +
 		`role="img" aria-label="${escapeHtml(label)}">${content}</svg>`
 	);
+}
+
+/** Around a diagram, for the lines at its edges. */
+const DIAGRAM_MARGIN = 6;
+/** How far a diagram shrinks before it scrolls: its text must stay readable. */
+const SMALLEST_SCALE = 0.7;
+
+/** A drawing that is as large as what is in it. */
+export function renderDiagram({ width, height }: Size, label: string, content: string): string {
+	const full = { width: width + 2 * DIAGRAM_MARGIN, height: height + 2 * DIAGRAM_MARGIN };
+	const moved = `<g transform="translate(${DIAGRAM_MARGIN} ${DIAGRAM_MARGIN})">${content}</g>`;
+	return renderSvg(full.width, full.height, label, moved, `style="min-width: ${Math.round(full.width * SMALLEST_SCALE)}px"`);
 }
 
 export function round(value: number): number {
@@ -38,6 +51,13 @@ export function renderCircle({ x, y }: Point, radius: number, className: string)
 	return `<circle class="${className}" cx="${round(x)}" cy="${round(y)}" r="${round(radius)}"/>`;
 }
 
+export function renderRect({ x, y }: Point, { width, height }: Size, radius: number, className: string): string {
+	return (
+		`<rect class="${className}" x="${round(x - width / 2)}" y="${round(y - height / 2)}" width="${round(width)}" height="${round(height)}" ` +
+		`rx="${round(radius)}"/>`
+	);
+}
+
 /** Plain text, such as the numbers on an axis. */
 export function renderSvgText({ x, y }: Point, text: string, anchor: "start" | "middle" | "end" = "middle"): string {
 	return `<text class="markdown-figure-text" x="${round(x)}" y="${round(y)}" text-anchor="${anchor}">${escapeHtml(text)}</text>`;
@@ -51,6 +71,14 @@ export function renderSvgLabel({ x, y }: Point, html: string): string {
 	return (
 		`<foreignObject x="${round(x - LABEL_WIDTH / 2)}" y="${round(y - LABEL_HEIGHT / 2)}" width="${LABEL_WIDTH}" height="${LABEL_HEIGHT}">` +
 		`<div class="markdown-figure-label"><span>${html}</span></div></foreignObject>`
+	);
+}
+
+/** HTML around a point, which wraps at the width it is given. */
+export function renderTextBox({ x, y }: Point, { width, height }: Size, html: string, className = ""): string {
+	return (
+		`<foreignObject x="${round(x - width / 2)}" y="${round(y - height / 2)}" width="${round(width)}" height="${round(height)}">` +
+		`<div class="${`markdown-figure-box ${className}`.trim()}"><div>${html}</div></div></foreignObject>`
 	);
 }
 

@@ -1,4 +1,4 @@
-import { MathError } from "./math-error.ts";
+import { SourceError } from "../source-error.ts";
 
 /*
  * Expressions such as `2x + sin(x)/3`, for graphs, ranges and coordinates. A small parser of its
@@ -81,7 +81,7 @@ export function parseExpression(text: string, variable: string | null = null): E
 /** The value of an expression without a variable, such as `3`, `-pi/2` or `sqrt(2)`. */
 export function evaluateNumber(text: string): number {
 	const value = parseExpression(text).evaluate(NaN);
-	if (Number.isNaN(value)) throw new MathError(`"${text.trim()}" has no value.`);
+	if (Number.isNaN(value)) throw new SourceError(`"${text.trim()}" has no value.`);
 	return value;
 }
 
@@ -90,8 +90,8 @@ export function parseRange(text: string): { from: number; to: number } | null {
 	const parts = text.split("..");
 	if (parts.length !== 2) return null;
 	const [from = 0, to = 0] = parts.map(evaluateNumber);
-	if (from >= to) throw new MathError(`The range ${text.trim()} must go from the smaller to the larger number.`);
-	if (!Number.isFinite(from) || !Number.isFinite(to)) throw new MathError(`The range ${text.trim()} must be finite.`);
+	if (from >= to) throw new SourceError(`The range ${text.trim()} must go from the smaller to the larger number.`);
+	if (!Number.isFinite(from) || !Number.isFinite(to)) throw new SourceError(`The range ${text.trim()} must be finite.`);
 	return { from, to };
 }
 
@@ -126,16 +126,16 @@ class ExpressionParser {
 	}
 
 	parse(): Expression {
-		if (this.source.trim() === "") throw new MathError("An expression is missing.");
-		if (this.source.length > MAX_LENGTH) throw new MathError("The expression is too long.");
+		if (this.source.trim() === "") throw new SourceError("An expression is missing.");
+		if (this.source.length > MAX_LENGTH) throw new SourceError("The expression is too long.");
 		const term = this.parseSum();
 		const rest = this.source.slice(this.position).trim();
-		if (rest) throw new MathError(`"${rest}" is not possible here, in "${this.source.trim()}".`);
+		if (rest) throw new SourceError(`"${rest}" is not possible here, in "${this.source.trim()}".`);
 		return term;
 	}
 
 	private parseSum(): Term {
-		if (++this.depth > MAX_DEPTH) throw new MathError("The expression is nested too deeply.");
+		if (++this.depth > MAX_DEPTH) throw new SourceError("The expression is nested too deeply.");
 		let left = this.parseProduct();
 		for (let sign = this.take("+-"); sign; sign = this.take("+-")) {
 			const a = left;
@@ -173,7 +173,7 @@ class ExpressionParser {
 	private parseSigned(): Term {
 		const sign = this.take("+-");
 		if (!sign) return this.parsePower();
-		if (++this.depth > MAX_DEPTH) throw new MathError("The expression is nested too deeply.");
+		if (++this.depth > MAX_DEPTH) throw new SourceError("The expression is nested too deeply.");
 		const term = this.parseSigned();
 		this.depth--;
 		return sign === "+" ? term : { evaluate: (x) => -term.evaluate(x), latex: `-${group(term, PRODUCT)}`, strength: PRODUCT };
@@ -216,7 +216,7 @@ class ExpressionParser {
 		const letters = this.read(NAME_PATTERN);
 		if (letters === "") {
 			const rest = this.source.slice(this.position).trim();
-			throw new MathError(rest ? `"${rest}" is not possible here, in "${this.source.trim()}".` : `"${this.source.trim()}" ends too early.`);
+			throw new SourceError(rest ? `"${rest}" is not possible here, in "${this.source.trim()}".` : `"${this.source.trim()}" ends too early.`);
 		}
 		const end = this.position;
 
@@ -231,18 +231,18 @@ class ExpressionParser {
 			if (constant) return { evaluate: () => constant[0], latex: constant[1], strength: VALUE };
 		}
 		const known = this.variable ? ` The variable is ${this.variable}.` : "";
-		throw new MathError(`Unknown name "${letters}".${known}`);
+		throw new SourceError(`Unknown name "${letters}".${known}`);
 	}
 
 	/** `sin(x)`, or `sin^2(x)`. */
 	private parseCall(name: string, { calculate, typeset, minimum = 1 }: MathFunction): Term {
 		const exponent = this.take("^") ? this.parseValue() : null;
-		if (!this.take("(")) throw new MathError(`${name} needs brackets, such as ${name}(${this.variable ?? 2}).`);
+		if (!this.take("(")) throw new SourceError(`${name} needs brackets, such as ${name}(${this.variable ?? 2}).`);
 		const values = [this.parseSum()];
 		while (this.take(",")) values.push(this.parseSum());
 		this.expect(")");
 		if (minimum === 1 ? values.length !== 1 : values.length < minimum) {
-			throw new MathError(`${name} needs ${minimum === 1 ? "one value" : `at least ${minimum} values`}.`);
+			throw new SourceError(`${name} needs ${minimum === 1 ? "one value" : `at least ${minimum} values`}.`);
 		}
 
 		const list = values.map(({ latex }) => latex).join(", ");
@@ -276,7 +276,7 @@ class ExpressionParser {
 	}
 
 	private expect(character: string): void {
-		if (!this.take(character)) throw new MathError(`A ${character} is missing in "${this.source.trim()}".`);
+		if (!this.take(character)) throw new SourceError(`A ${character} is missing in "${this.source.trim()}".`);
 	}
 
 	private read(pattern: RegExp): string {

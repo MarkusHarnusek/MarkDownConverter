@@ -7,6 +7,14 @@ import { toPlainText } from "./plain-text.ts";
 import { isCalculationDelimiter, renderCalculation } from "../elements/calculation.ts";
 import { CODE_BLOCK_CLOSE, CODE_BLOCK_OPEN, isCodeFence, renderCodeLine } from "../elements/code-block.ts";
 import { isFormattedCodeEnd, matchFormattedCodeStart, renderFormattedCodeBlock } from "../elements/formatted-code-block.ts";
+import { renderChart } from "../elements/diagram/chart.ts";
+import { renderClasses, renderEntities } from "../elements/diagram/entities.ts";
+import { renderFlow, renderState } from "../elements/diagram/flow.ts";
+import { renderFigure, renderRawSvg } from "../elements/diagram/image.ts";
+import { renderMindMap, renderTree } from "../elements/diagram/outline.ts";
+import { renderCycle, renderVenn } from "../elements/diagram/round.ts";
+import { renderSequence } from "../elements/diagram/sequence.ts";
+import { renderTimeline } from "../elements/diagram/timeline.ts";
 import { linkHeadings } from "../elements/inline/note-link.ts";
 import { renderExample } from "../elements/knowledge/example.ts";
 import { renderGoals } from "../elements/knowledge/goals.ts";
@@ -71,10 +79,23 @@ const BLOCK_RENDERERS: Readonly<Record<BlockName, (block: Block, context: Conver
 	matrix: renderMatrix,
 	geo: renderGeometry,
 	numline: renderNumberLine,
+	fig: renderFigure,
+	flow: renderFlow,
+	chart: renderChart,
+	tree: renderTree,
+	mindmap: renderMindMap,
+	timeline: renderTimeline,
+	seq: renderSequence,
+	state: renderState,
+	er: renderEntities,
+	class: renderClasses,
+	cycle: renderCycle,
+	venn: renderVenn,
+	svg: renderRawSvg,
 };
 
 /** The math elements that are a single line, by tag. */
-const MATH_LINE_RENDERERS: ReadonlyMap<string, (section: Section, context: ConversionContext) => string> = new Map(
+const LINE_RENDERERS: ReadonlyMap<string, (section: Section, context: ConversionContext) => string> = new Map(
 	Object.entries<(section: Section, context: ConversionContext) => string>({
 		plot: renderPlot,
 		truth: renderTruthTable,
@@ -88,8 +109,8 @@ const MATH_LINE_RENDERERS: ReadonlyMap<string, (section: Section, context: Conve
  *
  * A `#meta` section at the top is read into `meta` and left out of the HTML.
  *
- * Outside code, a line that opens a question, an exam, flash cards, a structure box or math takes
- * every line up to its end tag: that element renders them, and converts the markdown inside with
+ * Outside code, a line that opens a question, an exam, flash cards, a structure box, math or a
+ * diagram takes every line up to its end tag: that element renders them, and converts the markdown inside with
  * a parser of its own.
  *
  * Each other line is checked against the delimited blocks first, in this order: `#codefs(lang)`
@@ -215,7 +236,7 @@ class BlockParser {
 			return formula.end;
 		}
 
-		const renderMathLine = MATH_LINE_RENDERERS.get(tag?.name ?? "");
+		const renderMathLine = LINE_RENDERERS.get(tag?.name ?? "");
 		// With text behind it, a conversion or an equation is part of a sentence.
 		const isInSentence = (tag?.name === "unit" || tag?.name === "chem") && tag.content !== "" && tag.title === null;
 		if (renderMathLine && tag && tag.options !== null && !isInSentence) {

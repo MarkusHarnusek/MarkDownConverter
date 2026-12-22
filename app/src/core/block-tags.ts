@@ -17,8 +17,8 @@ import { isBlankLine } from "../elements/paragraph.ts";
  * Tags inside code (#codefs, ``` and #cal) and formulas ($$) are text.
  *
  * The boxes of elements/knowledge/ can also be a single line, `#key The text`: they need their
- * end tag only when more lines belong to them. So can the blocks of elements/math/, whose lines are
- * not markdown: each is a formula, a row or a shape.
+ * end tag only when more lines belong to them. So can the blocks of elements/math/ and
+ * elements/diagram/, whose lines are not markdown: each is a formula, a row, a shape or a connection.
  */
 
 /** A line that starts with `#name`, `#name[title]`, `#name(options)` or `#name[title](options)`. */
@@ -61,12 +61,15 @@ const BOX_SECTIONS: Readonly<Partial<Record<(typeof BOX_TAGS)[number], readonly 
 };
 /** The blocks of elements/math/. */
 const MATH_TAGS = ["formula", "steps", "matrix", "geo", "numline"] as const;
+/** The blocks of elements/diagram/. `#fig` is not one of them: it holds markdown. */
+const DIAGRAM_TAGS = ["flow", "chart", "tree", "mindmap", "timeline", "seq", "state", "er", "class", "cycle", "venn", "svg"] as const;
+const RAW_TAGS = [...MATH_TAGS, ...DIAGRAM_TAGS] as const;
 /** The tags that are always a single line, with everything in their brackets. */
 const MATH_LINE_TAGS = ["plot", "truth", "unit", "chem"] as const;
-const TITLED_TAGS: ReadonlySet<string> = new Set(["exam", "cards", "toc", "glossary", ...BOX_TAGS, ...MATH_TAGS, ...MATH_LINE_TAGS]);
+const TITLED_TAGS: ReadonlySet<string> = new Set(["exam", "cards", "toc", "glossary", "fig", ...BOX_TAGS, ...RAW_TAGS, ...MATH_LINE_TAGS]);
 
 /** The blocks that run up to an end tag. */
-export type BlockName = "q" | "cards" | "exam" | (typeof BOX_TAGS)[number] | (typeof MATH_TAGS)[number];
+export type BlockName = "q" | "cards" | "exam" | "fig" | (typeof BOX_TAGS)[number] | (typeof RAW_TAGS)[number];
 export type MathLineName = (typeof MATH_LINE_TAGS)[number];
 
 interface BlockRule {
@@ -77,7 +80,7 @@ interface BlockRule {
 	/** Without an end tag, a tag with text on its line is a block of that one line. */
 	canBeLine?: boolean;
 	/** Its lines are not markdown. Without an end tag, it also ends at a blank line. */
-	isMath?: boolean;
+	isRaw?: boolean;
 }
 
 const BLOCKS: ReadonlyMap<string, BlockRule> = new Map<BlockName, BlockRule>([
@@ -94,9 +97,10 @@ const BLOCKS: ReadonlyMap<string, BlockRule> = new Map<BlockName, BlockRule>([
 		name,
 		{ sections: new Set(BOX_SECTIONS[name]), endedBy: new Set([name]), canBeLine: true },
 	]),
-	...MATH_TAGS.map((name): [BlockName, BlockRule] => [
+	["fig", { sections: new Set(), endedBy: new Set(["fig", "q", "exam", "cards"]), canBeLine: true }],
+	...RAW_TAGS.map((name): [BlockName, BlockRule] => [
 		name,
-		{ sections: new Set(), endedBy: new Set(["q", "exam", "cards", ...BOX_TAGS, ...MATH_TAGS]), canBeLine: true, isMath: true },
+		{ sections: new Set(), endedBy: new Set(["q", "exam", "cards", "fig", ...BOX_TAGS, ...RAW_TAGS]), canBeLine: true, isRaw: true },
 	]),
 ]);
 
@@ -245,7 +249,7 @@ export function readBlock(source: SourceLines, start: number): Block | null {
 			end = i;
 			break;
 		}
-		const isEnd = (tag.name !== "exam" && isHeading(line)) || (rule.isMath && isBlankLine(line));
+		const isEnd = (tag.name !== "exam" && isHeading(line)) || (rule.isRaw && isBlankLine(line));
 		if (firstStop === null && isEnd) firstStop = i;
 	}
 	const isLine = tag.content !== "" || (tag.name === "numline" && tag.options !== null);
@@ -254,9 +258,9 @@ export function readBlock(source: SourceLines, start: number): Block | null {
 }
 
 /** The same, but only for the blocks whose lines are not markdown. */
-export function readMathBlock(source: SourceLines, start: number): Block | null {
+export function readRawBlock(source: SourceLines, start: number): Block | null {
 	const block = readBlock(source, start);
-	return block && BLOCKS.get(block.tag.name)?.isMath ? block : null;
+	return block && BLOCKS.get(block.tag.name)?.isRaw ? block : null;
 }
 
 /**

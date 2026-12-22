@@ -19,6 +19,7 @@ The MarkDown Converter is a web-based tool designed to convert Markdown files in
 - **Source Element**: Link sources easily with the `#src[<Source Description>](<Link>)`. Multiple source elements in sequence will be joined as a group of sources, which opens and closes like a native disclosure (`<details>`).
 - **Knowledge Structure**: Boxes for definitions, theorems, examples, summaries and more, a table of contents, a glossary, and links between notes. See [Knowledge Structure](#knowledge-structure).
 - **Math**: Formulas in LaTeX, derivations, matrices, function graphs, geometry, truth tables, unit conversions and chemical equations. See [Math](#math).
+- **Diagrams**: Flowcharts, state machines, data models, class and sequence diagrams, mind maps, charts and more, written as text. See [Diagrams](#diagrams).
 - **Self-Testing**: Flash card collections, questions with hints and solutions, and exams without a time limit that score themselves. See [Self-Testing](#self-testing).
 
 ## The `.mdp` File Format
@@ -245,6 +246,130 @@ One shape per line, with an optional label. A point has its position where it is
 - **`#truth(A && !B, A -> B)`**: up to five variables. The operators are `&&`, `||`, `!`, `^` (exclusive or), `->` and `<->`, or the words `and`, `or`, `not`, `xor`, `nand`, `nor` and `xnor`.
 - **`#unit(20 °C -> °F)`**: SI units with their prefixes, and common others (`km/h`, `mph`, `bar`, `kWh`, `eV`, `rpm`, `KiB`, `in`, `lb`…). Units are combined with spaces, `/`, brackets and exponents: `J/(kg K)`, `m/s^2`. A result that had to be rounded, to six digits, has an ≈.
 - **`#chem(...)`**: numbers become indices, and a sign directly behind a formula its charge: `Na+`, `SO4^2-`. The arrows are `->`, `<-`, `<->` and `<=>`, with text above and below as in `->[heat][catalyst]`. Also `(aq)`, `(s)`, `(l)`, `(g)`, `^14_6C` for isotopes, and a `v` or `^` standing alone for a precipitate or a gas. It does not check whether an equation is balanced.
+
+## Diagrams
+
+Diagrams and charts are written as text, and place their parts themselves. They become inline SVG or HTML without scripts, in the colors of the theme, and with a description for screen readers. The showcase has an example of every element.
+
+| Tag | Element |
+| --- | --- |
+| `#flow` | Flowchart |
+| `#state` | State machine |
+| `#er` | Data model: tables and how they are related |
+| `#class` | UML class diagram |
+| `#seq` | Sequence diagram |
+| `#cycle` | Circular process |
+| `#chart(bar)`, `#chart(line)`, `#chart(pie)` | Chart from simple rows |
+| `#tree` | Indented text as a tree, or a file structure |
+| `#mindmap` | Indented text as a mind map |
+| `#timeline` | Events by date |
+| `#venn` | Two or three overlapping sets |
+| `#fig[Caption]` | Any content with a number and a caption |
+| `#svg` | An SVG image of your own |
+
+Each ends with its name plus `e`, such as `#flow` … `#flowe`. An optional `[title]` puts it in a box like those of the [Knowledge Structure](#knowledge-structure). Text can hold inline Markdown and formulas. A mistake is shown in place, is listed in `issues`, and never stops the conversion.
+
+### Boxes and Arrows
+
+```text
+#flow[Reading a button](right)
+(Start) -> Read the pin -> Pressed?
+Pressed? -> Count the press : yes
+Pressed? -> Read the pin : no
+#flowe
+
+#state
+* -> Red
+Red -> Green : timer
+Green -> *
+#statee
+```
+
+- The same text is always the same box. The arrows are `->`, `<-` and `<->`, and `--` is a line without one. The label comes after a colon with a space on both sides.
+- In `#flow`, a text that ends with `?` is a decision, and one in round brackets a start or an end. In `#state`, `*` is the start on the left of an arrow, and the end on its right.
+- `#flow`, `#state`, `#er` and `#class` go from top to bottom, or from left to right with `(right)`.
+
+### Tables and Classes
+
+```text
+#er
+Customer
+  id : int PK
+  name : text
+Customer 1--n Order : places
+#ere
+
+#class
+Sensor <<interface>>
+  +read(): float
+TemperatureSensor ..|> Sensor
+Station "1" *-- "1..n" Sensor : has
+#classe
+```
+
+A line at the margin is a box or a connection. The lines indented below a box are its rows: columns with an optional type and `PK`, `FK` or `UK`, or members, where those with brackets are methods.
+
+The connections of classes are `--|>` (is a), `..|>` (implements), `*--` (is made of), `o--` (has), `-->` (uses), `..>` (depends on) and `--`. Each also works the other way round.
+
+### Sequences
+
+```text
+#seq
+Client -> Server : request
+note Server : Looks it up
+Server --> Client : answer
+#seqe
+```
+
+`-->` is a dashed line, for answers. A note is next to one participant, or over two: `note Client, Server : text`. The participants are in the order they appear; a line with only a name sets its place.
+
+### Charts
+
+```text
+#chart[Current](bar, mA)
+:: Running, Sleeping
+Microcontroller :: 24, 1.2
+Display :: 42, -
+#charte
+```
+
+The unit is optional. A chart shows up to four series, whose names go above the first row; one series needs no name. Numbers have a decimal point, and `-` is a missing value. A pie has one value per row, and up to eight slices. Pointing at a bar, a dot or a slice shows its value.
+
+### Trees, Mind Maps, Timelines, Cycles and Sets
+
+```text
+#tree
+src/
+  main.c :: starts here
+#treee
+
+#timeline
+1971 :: Intel 4004
+  Details, indented below.
+#timelinee
+
+#venn
+C :: only in C
+C++ :: only in C++
+C & C++ :: in both
+#venne
+```
+
+- **`#tree`**: if a name ends with `/`, all lines get the icon of a folder or a file.
+- **`#mindmap`**: indented like a tree. The first line is in the middle.
+- **`#cycle`**: a step per line, clockwise from the top.
+
+### Figures and SVG
+
+```text
+#fig[The circuit] ![Circuit diagram](circuit.svg)
+
+#svg(A red circle)
+<svg viewBox="0 0 20 20" width="80"><circle cx="10" cy="10" r="8" fill="var(--md-negative)"/></svg>
+#svge
+```
+
+`#fig` counts its figures, and holds any Markdown up to `#fige`. `#svg` takes a description of what it shows; a `<title>` in the drawing works too. It is written again from a list of known shapes, text elements and attributes, so scripts, styles, links, images and animations are left out, and reported.
 
 ## Self-Testing
 

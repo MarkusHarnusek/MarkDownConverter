@@ -1,4 +1,4 @@
-import { MathError } from "./math-error.ts";
+import { SourceError } from "../source-error.ts";
 
 const ARROWS: Readonly<Record<string, { plain: string; labelled: string }>> = {
 	"->": { plain: "\\longrightarrow", labelled: "\\xrightarrow" },
@@ -35,7 +35,7 @@ const TOKEN_PATTERN = new RegExp(
 /** Turns an equation such as `2H2 + O2 -> 2H2O` into LaTeX. */
 export function chemistryToLatex(text: string): string {
 	const source = text.trim();
-	if (source === "") throw new MathError("The equation is empty.");
+	if (source === "") throw new SourceError("The equation is empty.");
 	let latex = "";
 	let openBrackets = 0;
 	/** Whether what came last is part of a formula, so that a number behind it is an index. */
@@ -45,7 +45,7 @@ export function chemistryToLatex(text: string): string {
 		TOKEN_PATTERN.lastIndex = position;
 		const token: Record<string, string | undefined> | undefined = TOKEN_PATTERN.exec(source)?.groups;
 		if (!token) {
-			throw new MathError(`"${String.fromCodePoint(source.codePointAt(position) ?? 0)}" is not possible in an equation.`);
+			throw new SourceError(`"${String.fromCodePoint(source.codePointAt(position) ?? 0)}" is not possible in an equation.`);
 		}
 		position = TOKEN_PATTERN.lastIndex;
 		const isLast = /^(?:[\s)\]]|$)/.test(source.slice(position, position + 1));
@@ -78,7 +78,7 @@ export function chemistryToLatex(text: string): string {
 			openBrackets++;
 			latex += token.open;
 		} else if (token.close) {
-			if (--openBrackets < 0) throw new MathError(`There is a ${token.close} without an opening bracket.`);
+			if (--openBrackets < 0) throw new SourceError(`There is a ${token.close} without an opening bracket.`);
 			latex += token.close;
 			isInFormula = true;
 		} else if (token.sign) {
@@ -94,7 +94,7 @@ export function chemistryToLatex(text: string): string {
 			latex += "{\\uparrow}";
 		}
 	}
-	if (openBrackets > 0) throw new MathError("A closing bracket is missing.");
+	if (openBrackets > 0) throw new SourceError("A closing bracket is missing.");
 	return latex;
 }
 

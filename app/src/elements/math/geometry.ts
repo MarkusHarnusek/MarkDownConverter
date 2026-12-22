@@ -1,11 +1,11 @@
 import type { Block } from "../../core/block-tags.ts";
 import type { ConversionContext } from "../../core/conversion-context.ts";
-import type { Point } from "./svg.ts";
+import type { Point } from "../svg.ts";
 import { parseEscapedInline } from "../../core/inline-parser.ts";
 import { evaluateNumber, splitArguments } from "../../core/math/expression.ts";
-import { MathError, atLine } from "../../core/math/math-error.ts";
+import { SourceError, atLine } from "../../core/source-error.ts";
 import { splitPair } from "../self-test/answers.ts";
-import { readLines, renderMath } from "./frame.ts";
+import { readLines, renderFramed } from "../frame.ts";
 import {
 	formatNumber,
 	getTickStep,
@@ -17,7 +17,7 @@ import {
 	renderSvgLabel,
 	renderSvgText,
 	round,
-} from "./svg.ts";
+} from "../svg.ts";
 
 /*
  * `#geo` … `#geoe`: a shape per line, `shape points :: label`. A point is written `A(1, 2)`, and
@@ -81,14 +81,14 @@ class Figure {
 
 	define(name: string, point: Point): Point {
 		const known = this.points.get(name);
-		if (known && !isSame(known, point)) throw new MathError(`The point ${name} already has another position.`);
+		if (known && !isSame(known, point)) throw new SourceError(`The point ${name} already has another position.`);
 		if (!known) this.points.set(name, point);
 		return known ?? point;
 	}
 
 	find(name: string): Point {
 		const point = this.points.get(name);
-		if (!point) throw new MathError(`The point ${name} has no position yet. Write ${name}(1, 2) where it is first used.`);
+		if (!point) throw new SourceError(`The point ${name} has no position yet. Write ${name}(1, 2) where it is first used.`);
 		return point;
 	}
 
@@ -111,14 +111,14 @@ class Figure {
 
 /** `#geo[title](grid)` */
 export function renderGeometry(block: Block, context: ConversionContext): string {
-	return renderMath("geo", block, context, () => {
+	return renderFramed("geo", block, context, () => {
 		const option = block.tag.options?.toLowerCase();
-		if (option && option !== "grid") throw new MathError(`Unknown option "${option}". A drawing can have a grid: #geo(grid).`);
+		if (option && option !== "grid") throw new SourceError(`Unknown option "${option}". A drawing can have a grid: #geo(grid).`);
 		const hasGrid = option === "grid";
 
 		const figure = new Figure();
 		const lines = readLines(block);
-		if (lines.length === 0) throw new MathError("This #geo has no shapes. Write one per line, such as circle M(0, 0) 2.");
+		if (lines.length === 0) throw new SourceError("This #geo has no shapes. Write one per line, such as circle M(0, 0) 2.");
 		const shapes = lines.map(({ text, line }) => atLine(line, () => readShape(text, figure)));
 
 		const extent = shapes.flatMap((shape) => shape.extent);
@@ -143,11 +143,11 @@ function readShape(text: string, figure: Figure): Shape {
 	const pair = splitPair(text);
 	const [, name = "", rest = ""] = /^(\p{L}+)\s*(.*)$/u.exec(pair?.left ?? text) ?? [];
 	const type = SHAPES.get(name.toLowerCase());
-	if (!type) throw new MathError(`"${name || text}" is not a shape. The shapes are ${[...SHAPES.keys()].join(", ")}.`);
+	if (!type) throw new SourceError(`"${name || text}" is not a shape. The shapes are ${[...SHAPES.keys()].join(", ")}.`);
 
 	const { points, numbers } = readPositions(rest, figure);
 	const [minimum, maximum] = type.points;
-	if (points.length < minimum || points.length > maximum) throw new MathError(`Write a ${name} as ${type.usage}.`);
+	if (points.length < minimum || points.length > maximum) throw new SourceError(`Write a ${name} as ${type.usage}.`);
 	const labels = pair?.right ? splitArguments(pair.right).map((label) => parseEscapedInline(label)) : [];
 	return type.read({ points, numbers, labels }, figure);
 }
@@ -162,20 +162,20 @@ function readPositions(text: string, figure: Figure): Pick<Arguments, "points" |
 	for (let position = 0; position < text.length; ) {
 		POSITION_PATTERN.lastIndex = position;
 		const match = POSITION_PATTERN.exec(text);
-		if (!match) throw new MathError(`"${text.slice(position).trim()}" is not a point or a number.`);
+		if (!match) throw new SourceError(`"${text.slice(position).trim()}" is not a point or a number.`);
 		position = POSITION_PATTERN.lastIndex;
 		const [, name, coordinates, knownName, number = ""] = match;
 		if (coordinates !== undefined) {
 			const [x, y, ...others] = splitArguments(coordinates.replaceAll(";", ",")).map((value) => evaluateNumber(value));
 			if (x === undefined || y === undefined || others.length > 0 || !Number.isFinite(x) || !Number.isFinite(y)) {
-				throw new MathError(`(${coordinates}) is not a position, such as (1, 2).`);
+				throw new SourceError(`(${coordinates}) is not a position, such as (1, 2).`);
 			}
 			points.push(name ? figure.define(name, { x, y }) : { x, y });
 		} else if (knownName) {
 			points.push(figure.find(knownName));
 		} else {
 			const value = evaluateNumber(number);
-			if (value <= 0 || !Number.isFinite(value)) throw new MathError(`A length must be larger than 0, not ${number}.`);
+			if (value <= 0 || !Number.isFinite(value)) throw new SourceError(`A length must be larger than 0, not ${number}.`);
 			numbers.push(value);
 		}
 	}
@@ -222,7 +222,7 @@ function readTriangle({ points, numbers, labels }: Arguments, figure: Figure): S
 	let corners = points;
 	const [a = 0, b = 0, c = 0] = numbers;
 	if (points.length === 0 && numbers.length === 3) {
-		if (a >= b + c || b >= a + c || c >= a + b) throw new MathError(`No triangle has the sides ${numbers.map(formatNumber).join(", ")}.`);
+		if (a >= b + c || b >= a + c || c >= a + b) throw new SourceError(`No triangle has the sides ${numbers.map(formatNumber).join(", ")}.`);
 		const x = (b * b + c * c - a * a) / (2 * c);
 		corners = [
 			figure.define("A", { x: 0, y: 0 }),
@@ -230,7 +230,7 @@ function readTriangle({ points, numbers, labels }: Arguments, figure: Figure): S
 			figure.define("C", { x, y: Math.sqrt(b * b - x * x) }),
 		];
 	} else if (points.length !== 3 || numbers.length > 0) {
-		throw new MathError(`Write a triangle as ${TRIANGLE_USAGE}.`);
+		throw new SourceError(`Write a triangle as ${TRIANGLE_USAGE}.`);
 	}
 	const [sideA = "", sideB = "", sideC = ""] = labels;
 	return readPolygon({ points: corners, numbers: [], labels: [sideC, sideA, sideB] }, figure);
@@ -253,7 +253,7 @@ function readPolygon({ points, labels }: Arguments, figure: Figure): Shape {
 /** With a label, its radius is drawn too. */
 function readCircle({ points: [center = { x: 0, y: 0 }], numbers, labels: [label] }: Arguments): Shape {
 	const [radius] = numbers;
-	if (radius === undefined || numbers.length > 1) throw new MathError("A circle needs its center and its radius, such as circle M(0, 0) 2.");
+	if (radius === undefined || numbers.length > 1) throw new SourceError("A circle needs its center and its radius, such as circle M(0, 0) 2.");
 	const edge = { x: center.x + radius * Math.cos(Math.PI / 6), y: center.y - radius * Math.sin(Math.PI / 6) };
 	return {
 		extent: [
@@ -269,7 +269,7 @@ function readCircle({ points: [center = { x: 0, y: 0 }], numbers, labels: [label
 /** An arc, or a square for a right angle. Without a label, it shows how large the angle is. */
 function readAngle({ points, labels }: Arguments): Shape {
 	const [a, corner, b] = points;
-	if (!a || !corner || !b || isSame(a, corner) || isSame(b, corner)) throw new MathError("The points of an angle must be apart.");
+	if (!a || !corner || !b || isSame(a, corner) || isSame(b, corner)) throw new SourceError("The points of an angle must be apart.");
 	const degrees = getAngle(a, corner, b);
 	const isRight = Math.abs(degrees - 90) < 1e-6;
 	const label = labels[0] ?? (isRight ? "" : `${formatNumber(Math.round(degrees * 10) / 10)}°`);
@@ -302,7 +302,7 @@ function readAngle({ points, labels }: Arguments): Shape {
 }
 
 function getEnds([a, b]: readonly Point[]): [Point, Point] {
-	if (!a || !b || isSame(a, b)) throw new MathError("The two points must be apart.");
+	if (!a || !b || isSame(a, b)) throw new SourceError("The two points must be apart.");
 	return [a, b];
 }
 

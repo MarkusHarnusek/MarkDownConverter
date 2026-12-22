@@ -3,23 +3,23 @@ import type { ConversionContext } from "../../core/conversion-context.ts";
 import { splitArguments } from "../../core/math/expression.ts";
 import { latexToMathml } from "../../core/math/latex.ts";
 import { nameToLatex, parseLogic } from "../../core/math/logic.ts";
-import { MathError } from "../../core/math/math-error.ts";
-import { renderMath } from "./frame.ts";
+import { SourceError } from "../../core/source-error.ts";
+import { renderFramed } from "../frame.ts";
 
 /** They make 32 rows. */
 const MAX_VARIABLES = 5;
 
 /** `#truth[title](A && B)`: a column per variable and per expression, and a row per combination. */
 export function renderTruthTable(section: Section, context: ConversionContext): string {
-	return renderMath("truth", section, context, () => {
+	return renderFramed("truth", section, context, () => {
 		const { options, content } = section.tag;
-		if (content) throw new MathError(`"${content}" is not part of the table. Write everything inside the brackets of #truth(…).`);
+		if (content) throw new SourceError(`"${content}" is not part of the table. Write everything inside the brackets of #truth(…).`);
 
 		const names = new Set<string>();
 		const expressions = splitArguments(options ?? "").map((text) => parseLogic(text, names));
 		const variables = [...names];
-		if (variables.length === 0) throw new MathError("This #truth has no variables, such as #truth(A && B).");
-		if (variables.length > MAX_VARIABLES) throw new MathError(`A truth table has up to ${MAX_VARIABLES} variables.`);
+		if (variables.length === 0) throw new SourceError("This #truth has no variables, such as #truth(A && B).");
+		if (variables.length > MAX_VARIABLES) throw new SourceError(`A truth table has up to ${MAX_VARIABLES} variables.`);
 
 		const getClass = (kind: "header" | "cell", column: number) =>
 			`markdown-table-${kind}${column >= variables.length ? " markdown-truth-result" : ""}`;
