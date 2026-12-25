@@ -519,7 +519,7 @@ Any Markdown, for example instructions.
 #exame
 ```
 
-An exam scores its questions together, without a time limit. Answers, explanations and solutions stay hidden until it is finished, and the reader grades open answers (`#a`) themselves, next to the sample. They can then retry only what was not fully right, or start over.
+An exam scores its questions together, without a time limit. Answers, explanations and solutions stay hidden until it is finished, and the reader grades open answers (`#a`) themselves, next to the sample. Each grade changes the score, and the result names the questions that still wait for one. They can then retry only what was not fully right, or start over.
 
 Both options are optional: `pass` sets the percentage needed to pass (50% if left out), and `paged` shows one question at a time.
 

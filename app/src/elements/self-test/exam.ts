@@ -117,7 +117,7 @@ function renderResult(passPercent: number): string {
 		`<div class="markdown-exam-result-actions">` +
 		renderButton("Retry mistakes", "exam-retry", "primary") +
 		renderButton("Start over", "exam-restart") +
-		`</div></div></div>`
+		`</div><p class="markdown-exam-ungraded" data-exam-ungraded></p></div></div>`
 	);
 }
 

@@ -12,7 +12,7 @@ const pagesOf = (exam: Element) => Array.from(exam.querySelectorAll<HTMLElement>
 const buttonOf = (exam: Element, action: string) =>
 	exam.querySelector<HTMLButtonElement>(`.markdown-exam-footer button[data-md-click="${action}"]`);
 
-const isFinished = (exam: HTMLElement) => exam.dataset.finished !== undefined;
+export const isFinished = (exam: HTMLElement) => exam.dataset.finished !== undefined;
 const isPaged = (exam: HTMLElement) => exam.dataset.paged !== undefined;
 
 const RESULT_TEXTS: Readonly<Record<string, string>> = {
@@ -135,7 +135,8 @@ export function showResult(exam: HTMLElement): ExamResult {
 	const score = round(questions.reduce((sum, question) => sum + question.score, 0));
 	const points = round(questions.reduce((sum, question) => sum + question.points, 0));
 	const fraction = points > 0 ? score / points : 0;
-	const ungraded = questions.filter((question) => !question.graded).length;
+	// Numbered as shown, from 1.
+	const ungraded = questions.flatMap((question, i) => (question.graded ? [] : [i + 1]));
 	const result: ExamResult = {
 		examIndex: Number(exam.dataset.examIndex),
 		score,
@@ -143,15 +144,16 @@ export function showResult(exam: HTMLElement): ExamResult {
 		// Rounded down, so that 100% and passing mean what they say.
 		percent: Math.floor(fraction * 100 + 1e-6),
 		passed: fraction * 100 + 1e-6 >= Number(exam.dataset.pass),
-		graded: ungraded === 0,
+		graded: ungraded.length === 0,
 		questions,
 	};
 
-	const outcome = result.passed ? "Passed" : result.graded ? "Not passed" : ungraded === 1 ? "Grade your open answer" : `Grade your ${ungraded} open answers`;
+	const outcome = result.passed ? "Passed" : result.graded ? "Not passed" : "Not final yet";
 	const fill = (selector: string, text: string) => (exam.querySelector(selector)!.textContent = text);
 	fill("[data-percent]", `${result.percent}%`);
 	fill("[data-outcome]", outcome);
 	fill("[data-exam-score]", `${score} of ${points} points`);
+	fill("[data-exam-ungraded]", describeUngraded(ungraded));
 
 	const panel = exam.querySelector<HTMLElement>("[data-exam-result]")!;
 	panel.dataset.passed = result.graded || result.passed ? String(result.passed) : "";
@@ -160,6 +162,14 @@ export function showResult(exam: HTMLElement): ExamResult {
 	const hasMistakes = questions.some((question) => question.graded && question.score < question.points);
 	panel.querySelector<HTMLElement>(`button[data-md-click="exam-retry"]`)!.hidden = !hasMistakes;
 	return result;
+}
+
+/** Reminds the reader of the open answers they still have to grade. Empty when there are none. */
+function describeUngraded(numbers: readonly number[]): string {
+	if (numbers.length === 0) return "";
+	if (numbers.length === 1) return `Grade your answer to question ${numbers[0]} yourself, below it. Until then it counts as 0 points.`;
+	const list = `${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}`;
+	return `Grade your answers to questions ${list} yourself, below each one. Until then they count as 0 points.`;
 }
 
 /** Clears the questions that were not fully right, and keeps the rest marked. */

@@ -1,6 +1,6 @@
 import type { SelfTestAction, SelfTestCallbacks, SelfTestHandler } from "../types/index.ts";
 import { flipCard, goByCard, rateCard, repeatUnknown, restartDeck, shuffleDeck, swapSides } from "./deck.ts";
-import { finishExam, goByPage, goToQuestion, restartExam, retryMistakes, showResult, updateExam } from "./exam.ts";
+import { finishExam, goByPage, goToQuestion, isFinished, restartExam, retryMistakes, showResult, updateExam } from "./exam.ts";
 import { pickItem } from "./match.ts";
 import { moveStep, startDrag } from "./order.ts";
 import {
@@ -78,7 +78,11 @@ export function createSelfTest(callbacks: SelfTestCallbacks = {}): SelfTestHandl
 		grade: withExam((exam, element) => {
 			gradeQuestion(questionOf(element), element);
 			updateExam(exam);
-			callbacks.onExamResult?.(showResult(exam));
+			// While mistakes are retried there is no result yet: finishing the exam counts the grade.
+			if (!isFinished(exam)) return;
+			// Not inside the optional call: without a callback, its arguments are never evaluated.
+			const result = showResult(exam);
+			callbacks.onExamResult?.(result);
 		}),
 		"pick-match"(element) {
 			pickItem(element);

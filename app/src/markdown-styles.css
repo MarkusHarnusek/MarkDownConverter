@@ -3242,6 +3242,17 @@ h6.markdown-heading {
 	font-size: var(--md-text-sm);
 }
 
+/* Which open answers the reader still has to grade; empty when there are none. */
+.markdown-exam-ungraded {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: var(--md-text-sm);
+}
+
+.markdown-exam-ungraded:empty {
+	display: none;
+}
+
 /* The score fills up towards the mark where passing starts. */
 .markdown-exam-bar {
 	position: relative;
